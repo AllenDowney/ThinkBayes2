@@ -2,6 +2,7 @@
 jupyter:
   jupytext:
     formats: ipynb,md
+    split_at_heading: true
     text_representation:
       extension: .md
       format_name: markdown
@@ -21,7 +22,6 @@ If you find this book useful, please consider
 [supporting free, open educational materials](https://greenteapress.com/support/?book=tb2) from Green Tea Press.
 
 And you might like this new book-in-progress by Allen Downey, [*You Would Choose Now: Measuring America's Progress Toward Fairness and Tolerance*](https://leanpub.com/ywcn).
-
 
 # MCMC
 
@@ -51,6 +51,9 @@ download('https://github.com/AllenDowney/ThinkBayes2/raw/master/soln/utils.py')
 ```
 
 ```python tags=["remove-cell"]
+import numpy as np
+np.set_printoptions(legacy='1.25')
+
 from utils import set_pyplot_params
 set_pyplot_params()
 ```
@@ -72,7 +75,6 @@ To demonstrate, we'll start by solving the World Cup problem.
 Yes, again.
 
 
-
 ## The World Cup Problem
 
 In <<_PoissonProcesses>> we modeled goal scoring in football (soccer) as a Poisson process characterized by a goal-scoring rate, denoted $\lambda$.
@@ -85,7 +87,6 @@ To answer the second question, we computed the posterior predictive distribution
 
 In this chapter we'll solve this problem again using PyMC3, which is a library that provide implementations of several MCMC methods.
 But we'll start by reviewing the grid approximation of the prior and the prior predictive distribution.
-
 
 ## Grid Approximation
 
@@ -125,7 +126,6 @@ posterior.normalize()
 ```
 
 Soon we will solve the same problem with PyMC3, but first it will be useful to introduce something new: the prior predictive distribution.
-
 
 ## Prior Predictive Distribution
 
@@ -170,7 +170,6 @@ One reason to compute the prior predictive distribution is to check whether our 
 In this case, the distribution of goals seems consistent with what we know about World Cup football.
 
 But in this chapter we have another reason: computing the prior predictive distribution is a first step toward using MCMC.
-
 
 ## Introducing PyMC3
 
@@ -293,7 +292,6 @@ decorate(xlabel='Number of goals',
 
 Again, the results are similar, so we have some confidence we are using PyMC3 right.
 
-
 ## When Do We Get to Inference?
 
 Finally, we are ready for actual inference.  We just have to make one small change.
@@ -360,7 +358,6 @@ decorate(xlabel=r'Goals per game ($\lambda$)',
 
 The results from PyMC3 are consistent with the results from the grid approximation.
 
-
 ## Posterior Predictive Distribution
 
 Finally, to sample from the posterior predictive distribution, we can use `sample_posterior_predictive`:
@@ -411,7 +408,6 @@ In this example, the grid algorithm requires less computation than MCMC, and the
 However, this is a simple model with just one parameter.
 In fact, we could have solved it with even less computation, using a conjugate prior.
 The power of PyMC3 will be clearer with a more complex model.
-
 
 ## Happiness
 
@@ -757,7 +753,6 @@ If the goal of a regression model is to estimate parameters, there is no great a
 
 Bayesian methods are more useful if we plan to use the posterior distribution of the parameters as part of a decision analysis process.
 
-
 ## Summary
 
 In this chapter we used PyMC3 to implement two models we've seen before: a Poisson model of goal-scoring in soccer and a simple regression model.
@@ -775,7 +770,6 @@ But when you need MCMC, it is useful to have a grid algorithm to compare to (eve
 
 All of the models in this book can be implemented in PyMC3, but some of them are easier to translate than others.
 In the exercises, you will have a chance to practice.
-
 
 ## Exercises
 

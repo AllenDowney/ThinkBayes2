@@ -2,6 +2,7 @@
 jupyter:
   jupytext:
     formats: ipynb,md
+    split_at_heading: true
     text_representation:
       extension: .md
       format_name: markdown
@@ -21,7 +22,6 @@ If you find this book useful, please consider
 [supporting free, open educational materials](https://greenteapress.com/support/?book=tb2) from Green Tea Press.
 
 And you might like this new book-in-progress by Allen Downey, [*You Would Choose Now: Measuring America's Progress Toward Fairness and Tolerance*](https://leanpub.com/ywcn).
-
 
 # Ordinal Regression
 
@@ -72,6 +72,12 @@ def download(url):
         print('Downloaded ' + local)
 
 download('https://github.com/AllenDowney/ThinkBayes2/raw/master/data/gss_happy.csv')
+```
+
+```python tags=["remove-cell"]
+# Display NumPy scalars as plain numbers
+import numpy as np
+np.set_printoptions(legacy='1.25')
 ```
 
 ```python
@@ -208,7 +214,6 @@ the probability of each response.
 
 Now we can run it backward: given the responses, estimate the parameters.
 
-
 ## The Data
 
 As data for this example we'll use an excerpt from the [General Social Survey](https://gss.norc.org/).
@@ -259,7 +264,6 @@ plt.title('Happiness by age')
 
 The proportion saying "very happy" rises with
 age, and the proportion saying "not too happy" falls.
-
 
 ## The Model
 
@@ -409,7 +413,6 @@ always in the same order, and none of them can wander outside 0 and 100.
 Those constraints come from the structure of the model, not from anything we
 had to impose.
 
-
 ## Under the Hood
 
 `OrderedLogistic` is a convenience.
@@ -452,7 +455,6 @@ az.summary(idata2, var_names=['cutpoints', 'beta_age'], round_to=3)
 ```
 
 The results are the same, within sampling error.
-
 
 ## Summary
 

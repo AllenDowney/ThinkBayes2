@@ -2,6 +2,7 @@
 jupyter:
   jupytext:
     formats: ipynb,md
+    split_at_heading: true
     text_representation:
       extension: .md
       format_name: markdown
@@ -21,7 +22,6 @@ If you find this book useful, please consider
 [supporting free, open educational materials](https://greenteapress.com/support/?book=tb2) from Green Tea Press.
 
 And you might like this new book-in-progress by Allen Downey, [*You Would Choose Now: Measuring America's Progress Toward Fairness and Tolerance*](https://leanpub.com/ywcn).
-
 
 # Grid algorithms for hierarchical models
 
@@ -67,6 +67,12 @@ download('https://github.com/AllenDowney/ThinkBayes2/raw/master/soln/utils.py')
 
 import warnings
 warnings.filterwarnings("ignore", category=FutureWarning)
+```
+
+```python tags=["remove-cell"]
+# Display NumPy scalars as plain numbers
+import numpy as np
+np.set_printoptions(legacy='1.25')
 ```
 
 The following are some utility functions I'll use.

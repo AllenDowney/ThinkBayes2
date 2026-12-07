@@ -2,6 +2,7 @@
 jupyter:
   jupytext:
     formats: ipynb,md
+    split_at_heading: true
     text_representation:
       extension: .md
       format_name: markdown
@@ -21,7 +22,6 @@ If you find this book useful, please consider
 [supporting free, open educational materials](https://greenteapress.com/support/?book=tb2) from Green Tea Press.
 
 And you might like this new book-in-progress by Allen Downey, [*You Would Choose Now: Measuring America's Progress Toward Fairness and Tolerance*](https://leanpub.com/ywcn).
-
 
 # Testing
 
@@ -51,6 +51,9 @@ download('https://github.com/AllenDowney/ThinkBayes2/raw/master/soln/utils.py')
 ```
 
 ```python tags=["remove-cell"]
+import numpy as np
+np.set_printoptions(legacy='1.25')
+
 from utils import set_pyplot_params
 set_pyplot_params()
 ```
@@ -74,7 +77,6 @@ Starting with a uniform prior distribution for $x$, we updated it with the given
 But we never really answered MacKay's question: "Do these data give evidence that the coin is biased rather than fair?"
 
 In this chapter, finally, we will.
-
 
 ## Estimation
 
@@ -127,7 +129,6 @@ The prior mean was 0.5, and the posterior mean is 0.56, so it seems like the dat
 
 But, it turns out not to be that simple.
 
-
 ## Evidence
 
 In <<_OliversBlood>>, I said that data are considered evidence in favor of a hypothesis, $A$, if the data are more likely under $A$ than under the alternative, $B$; that is if
@@ -170,7 +171,6 @@ K
 The data are about 6 times more likely if the coin is biased, by this definition, than if it is fair.
 
 But we used the data to define the hypothesis, which seems like cheating.  To be fair, we should define "biased" before we see the data.
-
 
 ## Uniformly Distributed Bias
 
@@ -314,7 +314,6 @@ And we've seen one previous example of decision analysis: In <<_DecisionAnalysis
 
 So let's finish this chapter with another example of Bayesian decision analysis, the Bayesian Bandit strategy.
 
-
 ## Bayesian Bandits
 
 If you have ever been to a casino, you have probably seen a slot machine, which is sometimes called a "one-armed bandit" because it has a handle like an arm and the ability to take money like a bandit.
@@ -326,7 +325,6 @@ Suppose that each time you play a slot machine, there is a fixed probability tha
 Initially, you have the same prior belief about each of the machines, so you have no reason to prefer one over the others.  But if you play each machine a few times, you can use the results to estimate the probabilities.  And you can use the estimated probabilities to decide which machine to play next.
 
 At a high level, that's the Bayesian bandit strategy.  Now let's see the details.
-
 
 ## Prior Beliefs
 
@@ -505,7 +503,6 @@ summarize_beliefs(beliefs)
 
 We expect the credible intervals to contain the actual probabilities most of the time.
 
-
 ## Explore and Exploit
 
 Based on these posterior distributions, which machine do you think we should play next?  One option would be to choose the machine with the highest posterior mean.  
@@ -646,7 +643,6 @@ summarize_counter(counter)
 
 If things go according to plan, the machines with higher probabilities should get played more often.
 
-
 ## Summary
 
 In this chapter we finally solved the Euro problem, determining whether the data support the hypothesis that the coin is fair or biased.  We found that the answer depends on how we define "biased".  And we summarized the results using a Bayes factor, which quantifies the strength of the evidence.
@@ -662,7 +658,6 @@ Bayesian bandits and adaptive testing are examples of [Bayesian decision theory]
 The strategy we used in <<_MaximizingExpectedGain>> to bid on *The Price is Right* is another example.
 
 These strategies demonstrate what I think is the biggest advantage of Bayesian methods over classical statistics.  When we represent knowledge in the form of probability distributions, Bayes's theorem tells us how to change our beliefs as we get more data, and Bayesian decision theory tells us how to make that knowledge actionable.
-
 
 ## Exercises
 

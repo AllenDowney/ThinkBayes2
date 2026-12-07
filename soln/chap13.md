@@ -2,6 +2,7 @@
 jupyter:
   jupytext:
     formats: ipynb,md
+    split_at_heading: true
     text_representation:
       extension: .md
       format_name: markdown
@@ -21,7 +22,6 @@ If you find this book useful, please consider
 [supporting free, open educational materials](https://greenteapress.com/support/?book=tb2) from Green Tea Press.
 
 And you might like this new book-in-progress by Allen Downey, [*You Would Choose Now: Measuring America's Progress Toward Fairness and Tolerance*](https://leanpub.com/ywcn).
-
 
 # Inference
 
@@ -51,6 +51,9 @@ download('https://github.com/AllenDowney/ThinkBayes2/raw/master/soln/utils.py')
 ```
 
 ```python tags=["remove-cell"]
+import numpy as np
+np.set_printoptions(legacy='1.25')
+
 from utils import set_pyplot_params
 set_pyplot_params()
 ```
@@ -65,7 +68,6 @@ A Bayesian alternative is to compute the posterior distribution of the differenc
 Then we can use that distribution to answer whatever questions we are interested in, including the most likely size of the difference, a credible interval that's likely to contain the true difference, the probability of superiority, or the probability that the difference exceeds some threshold.
 
 To demonstrate this process, I'll solve a problem borrowed from a statistical textbook: evaluating the effect of an educational "treatment" compared to a control.
-
 
 ## Improving Reading Ability
 
@@ -132,7 +134,6 @@ So I'll assume that in the entire population of students (not just the ones in t
 I'll use `mu` and `sigma` to denote these unknown parameters,
 and we'll do a Bayesian update to estimate what they are.
 
-
 ## Estimating Parameters
 
 As always, we need a prior distribution for the parameters.
@@ -195,7 +196,6 @@ data.shape
 ```
 
 In the next section we'll compute the likelihood of this data for each pair of parameters in the prior distribution.
-
 
 ## Likelihood
 
@@ -291,7 +291,6 @@ Along the $y$-axis, it looks like the standard deviation for the treated group i
 If we think the treatment causes these differences, the data suggest that the treatment increases the mean of the scores and decreases their spread.
 We can see these differences more clearly by looking at the marginal distributions for `mu` and `sigma`.
 
-
 ## Posterior Marginal Distributions
 
 I'll use `marginal`, which we saw in <<_MarginalDistributions>>, to extract the posterior marginal distributions for the population means.
@@ -324,7 +323,6 @@ Pmf.prob_gt(pmf_mean_treated, pmf_mean_control)
 ```
 
 There is a 98% chance that the mean in the treated group is higher.
-
 
 ## Distribution of Differences
 
@@ -417,7 +415,6 @@ pmf_diff.credible_interval(0.9)
 
 Based on this interval, we are pretty sure the treatment improves test scores by 2 to 17 points.
 
-
 ## Using Summary Statistics
 
 In this example the dataset is not very big, so it doesn't take too long to compute the probability of every score under every hypothesis.
@@ -503,7 +500,6 @@ like
 ```
 
 Now we can compute the likelihood of the data for any values of $\mu$ and $\sigma$, which we'll use in the next section to do the update.
-
 
 ## Update with Summary Statistics
 
@@ -596,7 +592,6 @@ decorate(xlabel='Mean (mu)',
 
 Visually, these posterior joint distributions are similar to the ones we computed using the entire dataset, not just the summary statistics.
 But they are not exactly the same, as we can see by comparing the marginal distributions.
-
 
 ## Comparing Marginals
 
@@ -855,7 +850,6 @@ And we updated that distribution two ways: first using the entire dataset and th
 Using summary statistics is computationally more efficient, but it loses some information in the process.
 
 Normal distributions appear in many domains, so the methods in this chapter are broadly applicable.  The exercises at the end of the chapter will give you a chance to apply them.
-
 
 ## Exercises
 

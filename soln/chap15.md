@@ -2,6 +2,7 @@
 jupyter:
   jupytext:
     formats: ipynb,md
+    split_at_heading: true
     text_representation:
       extension: .md
       format_name: markdown
@@ -21,7 +22,6 @@ If you find this book useful, please consider
 [supporting free, open educational materials](https://greenteapress.com/support/?book=tb2) from Green Tea Press.
 
 And you might like this new book-in-progress by Allen Downey, [*You Would Choose Now: Measuring America's Progress Toward Fairness and Tolerance*](https://leanpub.com/ywcn).
-
 
 # Mark and Recapture
 
@@ -51,6 +51,9 @@ download('https://github.com/AllenDowney/ThinkBayes2/raw/master/soln/utils.py')
 ```
 
 ```python tags=["remove-cell"]
+import numpy as np
+np.set_printoptions(legacy='1.25')
+
 from utils import set_pyplot_params
 set_pyplot_params()
 ```
@@ -62,7 +65,6 @@ Experiments like this were originally used in ecology, but turn out to be useful
 Also, in this chapter we'll work with models that have three parameters, so we'll extend the joint distributions we've been using to three dimensions.
 
 But first, grizzly bears.
-
 
 ## The Grizzly Bear Problem
 
@@ -140,7 +142,6 @@ That suggests that $N=100$ is a reasonable estimate of the population, given thi
 We've computed the distribution of $k$ given $N$, $K$, and $n$.
 Now let's go the other way: given $K$, $n$, and $k$, how can we estimate the total population, $N$?
 
-
 ## The Update
 
 As a starting place, let's suppose that, prior to this study, an expert estimates that the local bear population is between 50 and 500, and equally likely to be any value in that range.
@@ -205,7 +206,6 @@ posterior_N.credible_interval(0.9)
 ```
 
 This solution is relatively simple, but it turns out we can do a little better if we model the unknown probability of observing a bear explicitly.
-
 
 ## Two-Parameter Model
 
@@ -286,7 +286,6 @@ likelihood
 
 That's the likelihood if we know `N` and `p`, but of course we don't.  So we'll choose prior distributions for `N` and `p`, and use the likelihoods to update it. 
 
-
 ## The Prior
 
 We'll use `prior_N` again for the prior distribution of `N`, and a uniform prior for the probability of observing a bear, `p`:
@@ -335,7 +334,6 @@ The `Pmf` has one row (and one prior probability) for each possible pair of para
 So the total number of rows is the product of the lengths of `prior_N` and `prior_p`.
 
 Now we have to compute the likelihood of the data for each pair of parameters.
-
 
 ## The Update
 
@@ -653,7 +651,6 @@ print(posterior_N.mean(),
 With the assumption that `p0` and `p1` are known to be `0.2` and `0.15`, the posterior mean is 102 with 90% credible interval (77, 127).
 But this result is based on the assumption that we know the probabilities, and we don't.
 
-
 ## Three-Parameter Model
 
 What we need is a model with three parameters: `N`, `p0`, and `p1`.
@@ -785,7 +782,6 @@ The method we've been using so far, enumerating all possible combinations, becom
 
 However there are other methods that can handle models with many more parameters, as we'll see in <<_MCMC>>.
 
-
 ## Summary
 
 The problems in this chapter are examples of [mark and recapture](https://en.wikipedia.org/wiki/Mark_and_recapture) experiments, which are used in ecology to estimate animal populations.  They also have applications in engineering, as in the Lincoln index problem.  And in the exercises you'll see that they are used in epidemiology, too.
@@ -797,7 +793,6 @@ This chapter introduces two new probability distributions:
 * The multinomial distribution is a generalization of the binomial distribution where there are more than two possible outcomes.
 
 Also in this chapter, we saw the first example of a model with three parameters.  We'll see more in subsequent chapters.
-
 
 ## Exercises
 

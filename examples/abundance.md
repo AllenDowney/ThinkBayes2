@@ -62,6 +62,12 @@ def download(url):
 download('https://github.com/AllenDowney/ThinkBayes2/raw/master/soln/utils.py')
 ```
 
+```python tags=["remove-cell"]
+# Display NumPy scalars as plain numbers
+import numpy as np
+np.set_printoptions(legacy='1.25')
+```
+
 ```python
 import numpy as np
 import matplotlib.pyplot as plt
@@ -370,7 +376,7 @@ posterior_r = marginal(posterior, 0)
 
 def describe(pmf):
     """Median and 90% credible interval."""
-    return pmf.median(), pmf.credible_interval(0.9)
+    return float(pmf.median()), pmf.credible_interval(0.9)
 
 describe(posterior_lam), describe(posterior_r)
 ```
