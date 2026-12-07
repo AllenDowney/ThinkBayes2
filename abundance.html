@@ -1,0 +1,1568 @@
+
+<!DOCTYPE html>
+
+
+<html lang="en" data-content_root="./" >
+
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta content="Estimating how many birds live at a set of sites from repeated detections, with the Royle-Nichols model: a grid algorithm, two PyMC models, and what happens when the model is wrong." name="description" />
+<meta property="og:title" content="Estimating Abundance from Detections" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://allendowney.github.io/ThinkBayes2/abundance.html" />
+<meta property="og:site_name" content="Think Bayes, 2nd edition" />
+<meta property="og:description" content="Estimating how many birds live at a set of sites from repeated detections, with the Royle-Nichols model: a grid algorithm, two PyMC models, and what happens when the model is wrong." />
+<meta property="og:image" content="https://greenteapress.com/wp/wp-content/uploads/2021/04/think_bayes_2e_cover_medium.jpg" />
+<meta property="og:image:alt" content="Cover of Think Bayes, 2nd edition, by Allen B. Downey" />
+
+    <title>Estimating Abundance from Detections &#8212; Think Bayes</title>
+  
+  
+  
+  <script data-cfasync="false">
+    document.documentElement.dataset.mode = localStorage.getItem("mode") || "";
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "";
+  </script>
+  <!--
+    this give us a css class that will be invisible only if js is disabled
+  -->
+  <noscript>
+    <style>
+      .pst-js-only { display: none !important; }
+
+    </style>
+  </noscript>
+  
+  <!-- Loaded before other Sphinx assets -->
+  <link href="_static/styles/theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=8878045cc6db502f8baf" rel="stylesheet" />
+
+    <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="_static/styles/sphinx-book-theme.css?v=3c74b3bc" />
+    <link rel="stylesheet" type="text/css" href="_static/togglebutton.css?v=13237357" />
+    <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="_static/mystnb.11b39860a7a0cbfd473a3ad8a317855267ff0bd372690045ca344a6b62be495e.css" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-thebe.css?v=4fa983c6" />
+    <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
+  
+  <!-- So that users can add custom icons -->
+  <script src="_static/scripts/fontawesome.js?digest=8878045cc6db502f8baf"></script>
+  <!-- Pre-loaded scripts that we'll load fully later -->
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf" />
+
+    <script src="_static/documentation_options.js?v=9eb32ce0"></script>
+    <script src="_static/doctools.js?v=9a2dae69"></script>
+    <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/clipboard.min.js?v=a7894cd8"></script>
+    <script src="_static/copybutton.js?v=f281be69"></script>
+    <script src="_static/scripts/sphinx-book-theme.js?v=fab101a9"></script>
+    <script>let toggleHintShow = 'Click to show';</script>
+    <script>let toggleHintHide = 'Click to hide';</script>
+    <script>let toggleOpenOnPrint = 'true';</script>
+    <script src="_static/togglebutton.js?v=4a39c7ea"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script src="_static/design-tabs.js?v=f930bc37"></script>
+    <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
+    <script async="async" src="_static/sphinx-thebe.js?v=c100c467"></script>
+    <script>var togglebuttonSelector = '.toggle, .admonition.dropdown';</script>
+    <script>const THEBE_JS_URL = "https://unpkg.com/thebe@0.8.2/lib/index.js"; const thebe_selector = ".thebe,.cell"; const thebe_selector_input = "pre"; const thebe_selector_output = ".output, .cell_output"</script>
+    <script>window.MathJax = {"tex": {"inlineMath": [["$", "$"], ["\\(", "\\)"]]}}</script>
+    <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script type="application/vnd.jupyter.widget-state+json">{"state": {"36a648e71d6c46ada7a29807dc4ee7f3": {"model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "model_name": "LayoutModel", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}, "43a249feb2e345aeb0eda86c5533364a": {"model_module": "@jupyter-widgets/output", "model_module_version": "1.0.0", "model_name": "OutputModel", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/output", "_model_module_version": "1.0.0", "_model_name": "OutputModel", "_view_count": null, "_view_module": "@jupyter-widgets/output", "_view_module_version": "1.0.0", "_view_name": "OutputView", "layout": "IPY_MODEL_36a648e71d6c46ada7a29807dc4ee7f3", "msg_id": "", "outputs": [{"data": {"text/html": "<pre style=\"white-space:pre;overflow-x:auto;line-height:normal;font-family:Menlo,'DejaVu Sans Mono',consolas,'Courier New',monospace\">                                                                                                                   \n <span style=\"font-weight: bold\">                      </span> <span style=\"font-weight: bold\">           </span> <span style=\"font-weight: bold\">           </span> <span style=\"font-weight: bold\">           </span> <span style=\"font-weight: bold\"> Grad      </span> <span style=\"font-weight: bold\">                    </span> <span style=\"font-weight: bold\">          </span> <span style=\"font-weight: bold\">          </span> \n <span style=\"font-weight: bold\"> Progress             </span> <span style=\"font-weight: bold\"> Draw      </span> <span style=\"font-weight: bold\"> Divergen\u2026 </span> <span style=\"font-weight: bold\"> Step size </span> <span style=\"font-weight: bold\"> evals     </span> <span style=\"font-weight: bold\"> Speed              </span> <span style=\"font-weight: bold\"> Elapsed  </span> <span style=\"font-weight: bold\"> Remaini\u2026 </span> \n \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \n  <span style=\"color: #1f77b4; text-decoration-color: #1f77b4\">\u2501\u2501\u2501\u2501\u2501</span>\u2009<span style=\"color: #1f77b4; text-decoration-color: #1f77b4\">\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501</span>   1000        0           0.953       3           3924.17 draws/s      0:00:00    0:00:00   \n  <span style=\"color: #1f77b4; text-decoration-color: #1f77b4\">\u2501\u2501\u2501\u2501\u2501</span>\u2009<span style=\"color: #1f77b4; text-decoration-color: #1f77b4\">\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501</span>   1000        0           0.954       3           3852.66 draws/s      0:00:00    0:00:00   \n  <span style=\"color: #1f77b4; text-decoration-color: #1f77b4\">\u2501\u2501\u2501\u2501\u2501</span>\u2009<span style=\"color: #1f77b4; text-decoration-color: #1f77b4\">\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501</span>   1000        0           0.929       3           3753.37 draws/s      0:00:00    0:00:00   \n  <span style=\"color: #1f77b4; text-decoration-color: #1f77b4\">\u2501\u2501\u2501\u2501\u2501</span>\u2009<span style=\"color: #1f77b4; text-decoration-color: #1f77b4\">\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501</span>   1000        0           0.961       5           3766.28 draws/s      0:00:00    0:00:00   \n                                                                                                                   \n</pre>\n", "text/plain": "                                                                                                                   \n \u001b[1m                      \u001b[0m \u001b[1m           \u001b[0m \u001b[1m           \u001b[0m \u001b[1m           \u001b[0m \u001b[1m \u001b[0m\u001b[1mGrad     \u001b[0m\u001b[1m \u001b[0m \u001b[1m                    \u001b[0m \u001b[1m          \u001b[0m \u001b[1m          \u001b[0m \n \u001b[1m \u001b[0m\u001b[1mProgress            \u001b[0m\u001b[1m \u001b[0m \u001b[1m \u001b[0m\u001b[1mDraw     \u001b[0m\u001b[1m \u001b[0m \u001b[1m \u001b[0m\u001b[1mDivergen\u2026\u001b[0m\u001b[1m \u001b[0m \u001b[1m \u001b[0m\u001b[1mStep size\u001b[0m\u001b[1m \u001b[0m \u001b[1m \u001b[0m\u001b[1mevals    \u001b[0m\u001b[1m \u001b[0m \u001b[1m \u001b[0m\u001b[1mSpeed             \u001b[0m\u001b[1m \u001b[0m \u001b[1m \u001b[0m\u001b[1mElapsed \u001b[0m\u001b[1m \u001b[0m \u001b[1m \u001b[0m\u001b[1mRemaini\u2026\u001b[0m\u001b[1m \u001b[0m \n \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \n  \u001b[38;2;31;119;180m\u2501\u2501\u2501\u2501\u2501\u001b[0m\u2009\u001b[38;2;31;119;180m\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u001b[0m   1000        0           0.953       3           3924.17 draws/s      0:00:00    0:00:00   \n  \u001b[38;2;31;119;180m\u2501\u2501\u2501\u2501\u2501\u001b[0m\u2009\u001b[38;2;31;119;180m\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u001b[0m   1000        0           0.954       3           3852.66 draws/s      0:00:00    0:00:00   \n  \u001b[38;2;31;119;180m\u2501\u2501\u2501\u2501\u2501\u001b[0m\u2009\u001b[38;2;31;119;180m\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u001b[0m   1000        0           0.929       3           3753.37 draws/s      0:00:00    0:00:00   \n  \u001b[38;2;31;119;180m\u2501\u2501\u2501\u2501\u2501\u001b[0m\u2009\u001b[38;2;31;119;180m\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u001b[0m   1000        0           0.961       5           3766.28 draws/s      0:00:00    0:00:00   \n                                                                                                                   \n"}, "metadata": {}, "output_type": "display_data"}], "tabbable": null, "tooltip": null}}, "64716877bb024ab28a5b9d6df8ee3ff1": {"model_module": "@jupyter-widgets/output", "model_module_version": "1.0.0", "model_name": "OutputModel", "state": {"_dom_classes": [], "_model_module": "@jupyter-widgets/output", "_model_module_version": "1.0.0", "_model_name": "OutputModel", "_view_count": null, "_view_module": "@jupyter-widgets/output", "_view_module_version": "1.0.0", "_view_name": "OutputView", "layout": "IPY_MODEL_95088440233640499058f9fc35b2fb22", "msg_id": "", "outputs": [{"data": {"text/html": "<pre style=\"white-space:pre;overflow-x:auto;line-height:normal;font-family:Menlo,'DejaVu Sans Mono',consolas,'Courier New',monospace\">                                                                                                                   \n <span style=\"font-weight: bold\">                  </span> <span style=\"font-weight: bold\">         </span> <span style=\"font-weight: bold\">         </span> <span style=\"font-weight: bold\"> Step    </span> <span style=\"font-weight: bold\"> Grad    </span> <span style=\"font-weight: bold\">         </span> <span style=\"font-weight: bold\"> Accept  </span> <span style=\"font-weight: bold\">                </span> <span style=\"font-weight: bold\">        </span> <span style=\"font-weight: bold\">        </span> \n <span style=\"font-weight: bold\"> Progress         </span> <span style=\"font-weight: bold\"> Draw    </span> <span style=\"font-weight: bold\"> Diverg\u2026 </span> <span style=\"font-weight: bold\"> size    </span> <span style=\"font-weight: bold\"> evals   </span> <span style=\"font-weight: bold\"> Scaling </span> <span style=\"font-weight: bold\"> Rate    </span> <span style=\"font-weight: bold\"> Speed          </span> <span style=\"font-weight: bold\"> Elaps\u2026 </span> <span style=\"font-weight: bold\"> Remai\u2026 </span> \n \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \n  <span style=\"color: #1f77b4; text-decoration-color: #1f77b4\">\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501</span>\u2009<span style=\"color: #1f77b4; text-decoration-color: #1f77b4\">\u2501\u2501\u2501\u2501\u2501\u2501\u2501</span>   2000      0         0.777     3         1.19      0.68      583.38 draws/s   0:00:\u2026   0:00:\u2026  \n  <span style=\"color: #1f77b4; text-decoration-color: #1f77b4\">\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501</span>\u2009<span style=\"color: #1f77b4; text-decoration-color: #1f77b4\">\u2501\u2501\u2501\u2501\u2501\u2501\u2501</span>   2000      0         0.622     3         1.21      0.25      601.90 draws/s   0:00:\u2026   0:00:\u2026  \n  <span style=\"color: #1f77b4; text-decoration-color: #1f77b4\">\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501</span>\u2009<span style=\"color: #1f77b4; text-decoration-color: #1f77b4\">\u2501\u2501\u2501\u2501\u2501\u2501\u2501</span>   2000      0         0.795     3         1.24      0.36      595.16 draws/s   0:00:\u2026   0:00:\u2026  \n  <span style=\"color: #1f77b4; text-decoration-color: #1f77b4\">\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501</span>\u2009<span style=\"color: #1f77b4; text-decoration-color: #1f77b4\">\u2501\u2501\u2501\u2501\u2501\u2501\u2501</span>   2000      0         1.008     3         1.25      0.60      585.06 draws/s   0:00:\u2026   0:00:\u2026  \n                                                                                                                   \n</pre>\n", "text/plain": "                                                                                                                   \n \u001b[1m                  \u001b[0m \u001b[1m         \u001b[0m \u001b[1m         \u001b[0m \u001b[1m \u001b[0m\u001b[1mStep   \u001b[0m\u001b[1m \u001b[0m \u001b[1m \u001b[0m\u001b[1mGrad   \u001b[0m\u001b[1m \u001b[0m \u001b[1m         \u001b[0m \u001b[1m \u001b[0m\u001b[1mAccept \u001b[0m\u001b[1m \u001b[0m \u001b[1m                \u001b[0m \u001b[1m        \u001b[0m \u001b[1m        \u001b[0m \n \u001b[1m \u001b[0m\u001b[1mProgress        \u001b[0m\u001b[1m \u001b[0m \u001b[1m \u001b[0m\u001b[1mDraw   \u001b[0m\u001b[1m \u001b[0m \u001b[1m \u001b[0m\u001b[1mDiverg\u2026\u001b[0m\u001b[1m \u001b[0m \u001b[1m \u001b[0m\u001b[1msize   \u001b[0m\u001b[1m \u001b[0m \u001b[1m \u001b[0m\u001b[1mevals  \u001b[0m\u001b[1m \u001b[0m \u001b[1m \u001b[0m\u001b[1mScaling\u001b[0m\u001b[1m \u001b[0m \u001b[1m \u001b[0m\u001b[1mRate   \u001b[0m\u001b[1m \u001b[0m \u001b[1m \u001b[0m\u001b[1mSpeed         \u001b[0m\u001b[1m \u001b[0m \u001b[1m \u001b[0m\u001b[1mElaps\u2026\u001b[0m\u001b[1m \u001b[0m \u001b[1m \u001b[0m\u001b[1mRemai\u2026\u001b[0m\u001b[1m \u001b[0m \n \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 \n  \u001b[38;2;31;119;180m\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u001b[0m\u2009\u001b[38;2;31;119;180m\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u001b[0m   2000      0         0.777     3         1.19      0.68      583.38 draws/s   0:00:\u2026   0:00:\u2026  \n  \u001b[38;2;31;119;180m\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u001b[0m\u2009\u001b[38;2;31;119;180m\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u001b[0m   2000      0         0.622     3         1.21      0.25      601.90 draws/s   0:00:\u2026   0:00:\u2026  \n  \u001b[38;2;31;119;180m\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u001b[0m\u2009\u001b[38;2;31;119;180m\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u001b[0m   2000      0         0.795     3         1.24      0.36      595.16 draws/s   0:00:\u2026   0:00:\u2026  \n  \u001b[38;2;31;119;180m\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u001b[0m\u2009\u001b[38;2;31;119;180m\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u001b[0m   2000      0         1.008     3         1.25      0.60      585.06 draws/s   0:00:\u2026   0:00:\u2026  \n                                                                                                                   \n"}, "metadata": {}, "output_type": "display_data"}], "tabbable": null, "tooltip": null}}, "95088440233640499058f9fc35b2fb22": {"model_module": "@jupyter-widgets/base", "model_module_version": "2.0.0", "model_name": "LayoutModel", "state": {"_model_module": "@jupyter-widgets/base", "_model_module_version": "2.0.0", "_model_name": "LayoutModel", "_view_count": null, "_view_module": "@jupyter-widgets/base", "_view_module_version": "2.0.0", "_view_name": "LayoutView", "align_content": null, "align_items": null, "align_self": null, "border_bottom": null, "border_left": null, "border_right": null, "border_top": null, "bottom": null, "display": null, "flex": null, "flex_flow": null, "grid_area": null, "grid_auto_columns": null, "grid_auto_flow": null, "grid_auto_rows": null, "grid_column": null, "grid_gap": null, "grid_row": null, "grid_template_areas": null, "grid_template_columns": null, "grid_template_rows": null, "height": null, "justify_content": null, "justify_items": null, "left": null, "margin": null, "max_height": null, "max_width": null, "min_height": null, "min_width": null, "object_fit": null, "object_position": null, "order": null, "overflow": null, "padding": null, "right": null, "top": null, "visibility": null, "width": null}}}, "version_major": 2, "version_minor": 0}</script>
+    <script crossorigin="anonymous" integrity="sha256-Ae2Vz/4ePdIu6ZyI/5ZGsYnb+m0JlOmKPjt6XZ9JJkA=" src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js"></script>
+    <script crossorigin="anonymous" data-jupyter-widgets-cdn="https://cdn.jsdelivr.net/npm/" src="https://cdn.jsdelivr.net/npm/@jupyter-widgets/html-manager@1.0.6/dist/embed-amd.js"></script>
+    <script>DOCUMENTATION_OPTIONS.pagename = 'abundance';</script>
+    <link rel="canonical" href="https://allendowney.github.io/ThinkBayes2/abundance.html" />
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="prev" title="Ordinal Regression" href="ordinal.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="docsearch:language" content="en"/>
+  <meta name="docsearch:version" content="" />
+  </head>
+  
+  
+  <body data-bs-spy="scroll" data-bs-target=".bd-toc-nav" data-offset="180" data-bs-root-margin="0px 0px -60%" data-default-mode="">
+
+  
+  
+  <div id="pst-skip-link" class="skip-link d-print-none"><a href="#main-content">Skip to main content</a></div>
+  
+  <div id="pst-scroll-pixel-helper"></div>
+  
+  <button type="button" class="btn rounded-pill" id="pst-back-to-top">
+    <i class="fa-solid fa-arrow-up"></i>Back to top</button>
+
+  
+  <dialog id="pst-search-dialog">
+    
+<form class="bd-search d-flex align-items-center"
+      action="search.html"
+      method="get">
+  <i class="fa-solid fa-magnifying-glass"></i>
+  <input type="search"
+         class="form-control"
+         name="q"
+         placeholder="Search this book..."
+         aria-label="Search this book..."
+         autocomplete="off"
+         autocorrect="off"
+         autocapitalize="off"
+         spellcheck="false"/>
+  <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd>K</kbd></span>
+</form>
+  </dialog>
+
+  <div class="pst-async-banner-revealer d-none">
+  <aside id="bd-header-version-warning" class="d-none d-print-none" aria-label="Version warning"></aside>
+</div>
+
+  
+    <header class="bd-header navbar navbar-expand-lg bd-navbar d-print-none">
+    </header>
+  
+
+  <div class="bd-container">
+    <div class="bd-container__inner bd-page-width">
+      
+      
+      
+      <dialog id="pst-primary-sidebar-modal"></dialog>
+      <div id="pst-primary-sidebar" class="bd-sidebar-primary bd-sidebar">
+        
+
+  
+  <div class="sidebar-header-items sidebar-primary__section">
+    
+    
+    
+    
+  </div>
+  
+    <div class="sidebar-primary-items__start sidebar-primary__section">
+        <div class="sidebar-primary-item">
+
+  
+    
+  
+
+<a class="navbar-brand logo" href="index.html">
+  
+  
+  
+  
+  
+  
+    <p class="title logo__title">Think Bayes</p>
+  
+</a></div>
+        <div class="sidebar-primary-item">
+
+<button class="btn search-button-field search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+ <i class="fa-solid fa-magnifying-glass"></i>
+ <span class="search-button__default-text">Search</span>
+ <span class="search-button__kbd-shortcut"><kbd class="kbd-shortcut__modifier">Ctrl</kbd>+<kbd class="kbd-shortcut__modifier">K</kbd></span>
+</button></div>
+        <div class="sidebar-primary-item"><nav class="bd-links bd-docs-nav" aria-label="Main">
+    <div class="bd-toc-item navbar-nav active">
+        
+        <ul class="nav bd-sidenav bd-sidenav__home-link">
+            <li class="toctree-l1">
+                <a class="reference internal" href="index.html">
+                    Think Bayes: Bayesian Statistics in Python
+                </a>
+            </li>
+        </ul>
+        <p aria-level="2" class="caption" role="heading"><span class="caption-text">Front Matter</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="preface.html">Preface</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Chapters</span></p>
+<ul class="nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="chap01.html">1. Probability</a></li>
+<li class="toctree-l1"><a class="reference internal" href="chap02.html">2. Bayes’s Theorem</a></li>
+<li class="toctree-l1"><a class="reference internal" href="chap03.html">3. Distributions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="chap04.html">4. Estimating Proportions</a></li>
+<li class="toctree-l1"><a class="reference internal" href="chap05.html">5. Estimating Counts</a></li>
+<li class="toctree-l1"><a class="reference internal" href="chap06.html">6. Odds and Addends</a></li>
+<li class="toctree-l1"><a class="reference internal" href="chap07.html">7. Minimum, Maximum, and Mixture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="chap08.html">8. Poisson Processes</a></li>
+<li class="toctree-l1"><a class="reference internal" href="chap09.html">9. Decision Analysis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="chap10.html">10. Testing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="chap11.html">11. Comparison</a></li>
+<li class="toctree-l1"><a class="reference internal" href="chap12.html">12. Classification</a></li>
+<li class="toctree-l1"><a class="reference internal" href="chap13.html">13. Inference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="chap14.html">14. Survival Analysis</a></li>
+<li class="toctree-l1"><a class="reference internal" href="chap15.html">15. Mark and Recapture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="chap16.html">16. Logistic Regression</a></li>
+<li class="toctree-l1"><a class="reference internal" href="chap17.html">17. Regression</a></li>
+<li class="toctree-l1"><a class="reference internal" href="chap18.html">18. Conjugate Priors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="chap19_v3.html">19. MCMC</a></li>
+<li class="toctree-l1"><a class="reference internal" href="chap20.html">20. Approximate Bayesian Computation</a></li>
+</ul>
+<p aria-level="2" class="caption" role="heading"><span class="caption-text">Examples</span></p>
+<ul class="current nav bd-sidenav">
+<li class="toctree-l1"><a class="reference internal" href="redline.html">The Red Line Problem</a></li>
+<li class="toctree-l1"><a class="reference internal" href="redline_pymc.html">The Red Line Problem</a></li>
+<li class="toctree-l1"><a class="reference internal" href="vaccine2.html">Estimating vaccine efficacy</a></li>
+<li class="toctree-l1"><a class="reference internal" href="usb.html">Flipping USB Connectors</a></li>
+<li class="toctree-l1"><a class="reference internal" href="sister.html">The Left Handed Sister Problem</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bayes_dice.html">Bayesian Dice</a></li>
+<li class="toctree-l1"><a class="reference internal" href="radiation.html">The Emitter-Detector Problem</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hospital.html">Grid algorithms for hierarchical models</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hospital_birth_rate.html">Comparing birth rates</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ok.html">How Many Typos?</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bookstore.html">How Many Books?</a></li>
+<li class="toctree-l1"><a class="reference internal" href="beta_binomial.html">The All-Knowing Cube of Probability</a></li>
+<li class="toctree-l1"><a class="reference internal" href="zipf.html">What’s a chartist?</a></li>
+<li class="toctree-l1"><a class="reference internal" href="bread.html">The Poincaré Problem</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cancer.html">Cancer Survival Rates Are Misleading</a></li>
+<li class="toctree-l1"><a class="reference internal" href="raven.html">The Raven Paradox</a></li>
+<li class="toctree-l1"><a class="reference internal" href="frog.html">The Frog Puzzle</a></li>
+<li class="toctree-l1"><a class="reference internal" href="hepatitis.html">Tracking an Outbreak with Mark and Recapture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="diabetes.html">Counting Diabetes Cases with Mark and Recapture</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ordinal.html">Ordinal Regression</a></li>
+<li class="toctree-l1 current active"><a class="current reference internal" href="#">Estimating Abundance from Detections</a></li>
+</ul>
+
+    </div>
+</nav></div>
+    </div>
+  
+  
+  <div class="sidebar-primary-items__end sidebar-primary__section">
+      <div class="sidebar-primary-item">
+<div id="ethical-ad-placement"
+      class="flat"
+      data-ea-publisher="readthedocs"
+      data-ea-type="readthedocs-sidebar"
+      data-ea-manual="true">
+</div></div>
+  </div>
+
+
+      </div>
+      
+      <main id="main-content" class="bd-main" role="main">
+        
+        
+
+<div class="sbt-scroll-pixel-helper"></div>
+
+          <div class="bd-content">
+            <div class="bd-article-container">
+              
+              <div class="bd-header-article d-print-none">
+<div class="header-article-items header-article__inner">
+  
+    <div class="header-article-items__start">
+      
+        <div class="header-article-item"><button class="sidebar-toggle primary-toggle btn btn-sm" title="Toggle primary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <span class="fa-solid fa-bars"></span>
+</button></div>
+      
+    </div>
+  
+  
+    <div class="header-article-items__end">
+      
+        <div class="header-article-item">
+
+<div class="article-header-buttons">
+
+
+<a href="https://github.com/AllenDowney/ThinkBayes2" target="_blank"
+   class="btn btn-sm btn-source-repository-button"
+   title="Source repository"
+   data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fab fa-github"></i>
+  </span>
+
+</a>
+
+
+
+
+
+
+<div class="dropdown dropdown-download-buttons">
+  <button class="btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Download this page">
+    <i class="fas fa-download"></i>
+  </button>
+  <ul class="dropdown-menu">
+      
+      
+      
+      <li><a href="_sources/abundance.ipynb" target="_blank"
+   class="btn btn-sm btn-download-source-button dropdown-item"
+   title="Download source file"
+   data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file"></i>
+  </span>
+<span class="btn__text-container">.ipynb</span>
+</a>
+</li>
+      
+      
+      
+      
+      <li>
+<button onclick="window.print()"
+  class="btn btn-sm btn-download-pdf-button dropdown-item"
+  title="Print to PDF"
+  data-bs-placement="left" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-file-pdf"></i>
+  </span>
+<span class="btn__text-container">.pdf</span>
+</button>
+</li>
+      
+  </ul>
+</div>
+
+
+
+
+<button onclick="toggleFullScreen()"
+  class="btn btn-sm btn-fullscreen-button pst-navbar-icon"
+  title="Fullscreen mode"
+  data-bs-placement="bottom" data-bs-toggle="tooltip"
+>
+  
+
+<span class="btn__icon-container">
+  <i class="fas fa-expand"></i>
+  </span>
+
+</button>
+
+
+
+<button class="btn btn-sm nav-link pst-navbar-icon theme-switch-button pst-js-only" aria-label="Color mode" data-bs-title="Color mode"  data-bs-placement="bottom" data-bs-toggle="tooltip">
+  <i class="theme-switch fa-solid fa-sun                fa-lg" data-mode="light" title="Light"></i>
+  <i class="theme-switch fa-solid fa-moon               fa-lg" data-mode="dark"  title="Dark"></i>
+  <i class="theme-switch fa-solid fa-circle-half-stroke fa-lg" data-mode="auto"  title="System Settings"></i>
+</button>
+
+
+<button class="btn btn-sm pst-navbar-icon search-button search-button__button pst-js-only" title="Search" aria-label="Search" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <i class="fa-solid fa-magnifying-glass fa-lg"></i>
+</button>
+<button class="sidebar-toggle secondary-toggle btn btn-sm pst-navbar-icon" title="Toggle secondary sidebar" data-bs-placement="bottom" data-bs-toggle="tooltip">
+    <span class="fa-solid fa-list"></span>
+</button>
+</div></div>
+      
+    </div>
+  
+</div>
+</div>
+              
+              
+
+<div id="jb-print-docs-body" class="onlyprint">
+    <h1>Estimating Abundance from Detections</h1>
+    <!-- Table of contents -->
+    <div id="print-main-content">
+        <div id="jb-print-toc">
+            
+            <div>
+                <h2> Contents </h2>
+            </div>
+            <nav aria-label="Page">
+                <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-royle-nichols-model">The Royle-Nichols model</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#why-visit-more-than-once">Why visit more than once?</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-catbird-data">The catbird data</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#checking-the-bounds-of-the-prior">Checking the bounds of the prior</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#how-many-birds-are-there">How many birds are there?</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sites-with-no-detections">Sites with no detections</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#total-abundance">Total abundance</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-hierarchical-model-in-pymc">A hierarchical model in PyMC</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#marginalization-in-pymc">Marginalization in PyMC</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-if-the-model-is-wrong">What if the model is wrong?</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discussion">Discussion</a></li>
+</ul>
+            </nav>
+        </div>
+    </div>
+</div>
+
+              
+                
+<div id="searchbox"></div>
+                <article class="bd-article">
+                  
+  <section id="estimating-abundance-from-detections">
+<h1>Estimating Abundance from Detections<a class="headerlink" href="#estimating-abundance-from-detections" title="Link to this heading">#</a></h1>
+<p>Suppose you want to know how many birds of a particular species live in an area.
+Counting them is hard: birds move around, hide, and look alike, so it is easy to miss some and count others twice.
+It is much easier to record whether you saw or heard the species at all.</p>
+<p>So here is the question this notebook explores: if we visit a set of sites repeatedly, and record only whether the species was detected on each visit, can we estimate how many birds there are?</p>
+<p>Surprisingly, the answer is yes – under some assumptions.
+The model that makes it possible is the Royle-Nichols model, from <a class="reference external" href="https://doi.org/10.1890/0012-9658(2003)084%5B0777:EAFRPA%5D2.0.CO;2">Royle and Nichols</a> (<em>Ecology</em>, 2003).
+It is also described in Royle and Dorazio, <em>Hierarchical Modeling and Inference in Ecology</em> (2008).</p>
+<p>In this notebook we’ll:</p>
+<ul class="simple">
+<li><p>Use a grid algorithm to compute the posterior distribution of the model parameters, replicating the results in the paper.</p></li>
+<li><p>Estimate the number of birds at individual sites – including sites where the species was never detected – and the total across sites.</p></li>
+<li><p>Implement the model in PyMC two, first as a hierarchical model and then in a marginalized form that is more efficient.</p></li>
+</ul>
+<p>Along the way we’ll see why the sites have to be visited more than once, and what happens when the assumptions of the model are wrong.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">empiricaldist</span><span class="w"> </span><span class="kn">import</span> <span class="n">Pmf</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">decorate</span>
+</pre></div>
+</div>
+</div>
+</div>
+<section id="the-royle-nichols-model">
+<h2>The Royle-Nichols model<a class="headerlink" href="#the-royle-nichols-model" title="Link to this heading">#</a></h2>
+<p>Suppose we visit each of <span class="math notranslate nohighlight">\(R\)</span> sites <span class="math notranslate nohighlight">\(T\)</span> times, and on each visit we record whether we detected the species.
+For site <span class="math notranslate nohighlight">\(i\)</span>, the data is <span class="math notranslate nohighlight">\(y_i\)</span>, the number of visits with a detection.</p>
+<p>The model makes three assumptions:</p>
+<ul class="simple">
+<li><p>The number of individuals at site <span class="math notranslate nohighlight">\(i\)</span>, <span class="math notranslate nohighlight">\(N_i\)</span>, follows a Poisson distribution with mean <span class="math notranslate nohighlight">\(\lambda\)</span>, the same for all sites, and the sites are independent.</p></li>
+<li><p>The number of individuals at each site doesn’t change over the course of the survey.</p></li>
+<li><p>On each visit, each individual is detected with probability <span class="math notranslate nohighlight">\(r\)</span>, independently of the others and of other visits.</p></li>
+</ul>
+<p>We detect the species on a visit if we detect at least one individual, so the probability of a detection at site <span class="math notranslate nohighlight">\(i\)</span> is</p>
+<div class="math notranslate nohighlight">
+\[p_i = 1 - (1 - r)^{N_i}\]</div>
+<p>The more birds there are, the more likely we are to detect at least one.</p>
+<p>Given <span class="math notranslate nohighlight">\(N_i\)</span>, the number of detections follows a binomial distribution:</p>
+<div class="math notranslate nohighlight">
+\[y_i \sim \mathrm{Binomial}(T, p_i)\]</div>
+<p>But we don’t know <span class="math notranslate nohighlight">\(N_i\)</span>.
+To compute the probability of <span class="math notranslate nohighlight">\(y_i\)</span> given only the parameters, <span class="math notranslate nohighlight">\(\lambda\)</span> and <span class="math notranslate nohighlight">\(r\)</span>, we have to add up the possibilities, weighted by their Poisson probabilities:</p>
+<div class="math notranslate nohighlight">
+\[P(y_i \mid \lambda, r) = \sum_{n=0}^\infty \mathrm{Poisson}(n; \lambda) ~ \mathrm{Binomial}(y_i; T, 1 - (1-r)^n)\]</div>
+<p>In practice we stop the sum at a value of <span class="math notranslate nohighlight">\(n\)</span> large enough that the remaining terms are negligible.
+Summing over an unobserved variable like this is called <strong>marginalizing</strong>, and it will come up several times in this notebook.</p>
+<p>The following function computes this distribution for all possible values of <span class="math notranslate nohighlight">\(y\)</span>, from <span class="math notranslate nohighlight">\(0\)</span> to <span class="math notranslate nohighlight">\(T\)</span>.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">scipy.stats</span><span class="w"> </span><span class="kn">import</span> <span class="n">poisson</span><span class="p">,</span> <span class="n">binom</span>
+
+<span class="n">ns</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">70</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">pmf_detections</span><span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">T</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Distribution of the number of detections at a site.</span>
+
+<span class="sd">    lam: mean number of individuals per site</span>
+<span class="sd">    r: probability of detecting each individual on each visit</span>
+<span class="sd">    T: number of visits</span>
+
+<span class="sd">    returns: array of probabilities for 0..T detections</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">ks</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">T</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">ps</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">r</span><span class="p">)</span> <span class="o">**</span> <span class="n">ns</span>
+    <span class="c1"># rows are numbers of detections, columns are possible values of n</span>
+    <span class="n">likelihood</span> <span class="o">=</span> <span class="n">binom</span><span class="o">.</span><span class="n">pmf</span><span class="p">(</span><span class="n">ks</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">],</span> <span class="n">T</span><span class="p">,</span> <span class="n">ps</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:])</span>
+    <span class="n">prior_n</span> <span class="o">=</span> <span class="n">poisson</span><span class="o">.</span><span class="n">pmf</span><span class="p">(</span><span class="n">ns</span><span class="p">,</span> <span class="n">lam</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">likelihood</span> <span class="o">@</span> <span class="n">prior_n</span>
+</pre></div>
+</div>
+</div>
+</div>
+<p>As an example, suppose the mean number of birds per site is 0.5, and each bird is detected with probability 0.2 on each visit.
+Here’s the distribution of detections in 11 visits.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">dist</span> <span class="o">=</span> <span class="n">pmf_detections</span><span class="p">(</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="mi">11</span><span class="p">)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">12</span><span class="p">),</span> <span class="n">dist</span><span class="p">)</span>
+<span class="n">decorate</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">&#39;Number of detections&#39;</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">&#39;PMF&#39;</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="_images/2847c5dfecec9f9204db7c759f4ed002e75aa02e2443fb423d797ddaad33f3e5.png" src="_images/2847c5dfecec9f9204db7c759f4ed002e75aa02e2443fb423d797ddaad33f3e5.png" />
+</div>
+</div>
+<p>More than half of the sites have no detections – some because they have no birds and some because we missed the birds that were there.
+Separating those two kinds of zeros is the central problem.</p>
+<p>One consequence of the model is that a site is occupied, meaning it has at least one bird, with probability</p>
+<div class="math notranslate nohighlight">
+\[\psi = P(N_i &gt; 0) = 1 - e^{-\lambda}\]</div>
+<p>So if we can estimate <span class="math notranslate nohighlight">\(\lambda\)</span>, we can estimate the probability that a site is occupied.</p>
+<p>Now suppose we have data from <span class="math notranslate nohighlight">\(R\)</span> sites.
+Because the sites are independent, the likelihood of the data is the product of the probabilities for the sites.
+Sites with the same number of detections contribute the same factor, so we can summarize the data with a frequency table: <span class="math notranslate nohighlight">\(f_k\)</span> is the number of sites with <span class="math notranslate nohighlight">\(k\)</span> detections.
+Then the log-likelihood is</p>
+<div class="math notranslate nohighlight">
+\[\log L(\lambda, r) = \sum_k f_k \log P(y=k \mid \lambda, r)\]</div>
+<p>Here’s a function that computes it.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">log_likelihood</span><span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">freqs</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Log-likelihood of a frequency table of detections.</span>
+
+<span class="sd">    freqs: number of sites with 0..T detections</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">T</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">freqs</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+    <span class="n">probs</span> <span class="o">=</span> <span class="n">pmf_detections</span><span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">T</span><span class="p">)</span>
+    <span class="n">observed</span> <span class="o">=</span> <span class="n">freqs</span> <span class="o">&gt;</span> <span class="mi">0</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">freqs</span><span class="p">[</span><span class="n">observed</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">probs</span><span class="p">[</span><span class="n">observed</span><span class="p">]))</span>
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="why-visit-more-than-once">
+<h2>Why visit more than once?<a class="headerlink" href="#why-visit-more-than-once" title="Link to this heading">#</a></h2>
+<p>Before we look at real data, let’s see why the sites have to be visited more than once.</p>
+<p>With a single visit, the probability of no detection at a site is</p>
+<div class="math notranslate nohighlight">
+\[P(y = 0 \mid \lambda, r) = \sum_n \mathrm{Poisson}(n; \lambda) (1-r)^n = e^{-\lambda r}\]</div>
+<p>The second step follows from the probability generating function of the Poisson distribution.
+This result means that, with one visit, the probability of the data depends on <span class="math notranslate nohighlight">\(\lambda\)</span> and <span class="math notranslate nohighlight">\(r\)</span> only through their product, <span class="math notranslate nohighlight">\(\lambda r\)</span>.
+That means we can’t distinguish between a large number of birds that are hard to detect and a small number of birds that are easy to detect.
+No matter how many sites we survey, one visit to each can tell us about <span class="math notranslate nohighlight">\(\lambda r\)</span>, but not about <span class="math notranslate nohighlight">\(\lambda\)</span> and <span class="math notranslate nohighlight">\(r\)</span> separately.</p>
+<p>With repeated visits, the situation is different.
+Many birds that are hard to detect produce sites that are detected on some visits and not others; a few birds that are easy to detect produce sites that are either detected often or never.
+So the <em>shape</em> of the distribution of detections carries information about <span class="math notranslate nohighlight">\(\lambda\)</span> and <span class="math notranslate nohighlight">\(r\)</span> separately.</p>
+<p>To see the difference, let’s simulate data from the model and compute the posterior distribution of the parameters with one visit and with eleven.
+First we need a prior.
+I’ll use uniform priors, with <span class="math notranslate nohighlight">\(\lambda\)</span> from 0 to 3 birds per site and <span class="math notranslate nohighlight">\(r\)</span> from 0 to 0.5.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_uniform</span><span class="p">,</span> <span class="n">make_joint</span>
+
+<span class="n">lams</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">61</span><span class="p">)</span>
+<span class="n">rs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mi">51</span><span class="p">)</span>
+
+<span class="n">prior_lam</span> <span class="o">=</span> <span class="n">make_uniform</span><span class="p">(</span><span class="n">lams</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">&#39;lam&#39;</span><span class="p">)</span>
+<span class="n">prior_r</span> <span class="o">=</span> <span class="n">make_uniform</span><span class="p">(</span><span class="n">rs</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">&#39;r&#39;</span><span class="p">)</span>
+<span class="n">prior</span> <span class="o">=</span> <span class="n">make_joint</span><span class="p">(</span><span class="n">prior_r</span><span class="p">,</span> <span class="n">prior_lam</span><span class="p">)</span>
+<span class="n">prior</span><span class="o">.</span><span class="n">shape</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(61, 51)
+</pre></div>
+</div>
+</div>
+</div>
+<p>The prior is a <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code> with values of <span class="math notranslate nohighlight">\(\lambda\)</span> down the rows and values of <span class="math notranslate nohighlight">\(r\)</span> across the columns.</p>
+<p>To compute the posterior, we need the likelihood of the data for every pair of parameters in the grid.
+The distribution of detections depends only on the parameters, not the data, so we can compute it once for every point in the grid and reuse it.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">make_detection_table</span><span class="p">(</span><span class="n">lams</span><span class="p">,</span> <span class="n">rs</span><span class="p">,</span> <span class="n">T</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Distribution of detections for each point in the grid.</span>
+
+<span class="sd">    returns: array with shape (T+1, len(lams), len(rs))</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">table</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="n">T</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">lams</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">rs</span><span class="p">)))</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">lam</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lams</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">rs</span><span class="p">):</span>
+            <span class="n">table</span><span class="p">[:,</span> <span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">pmf_detections</span><span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">T</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">table</span>
+</pre></div>
+</div>
+</div>
+</div>
+<p>Then for a given frequency table, the log-likelihood for every point in the grid is a weighted sum of the log probabilities.
+We multiply each layer of the table by the number of sites with that many detections, and add up the layers.
+We skip values of <span class="math notranslate nohighlight">\(k\)</span> with no sites, because where the probability is 0 the log is <span class="math notranslate nohighlight">\(-\infty\)</span>, and <span class="math notranslate nohighlight">\(0 \times -\infty\)</span> is not a number.
+At the edges of the grid, where <span class="math notranslate nohighlight">\(\lambda=0\)</span> or <span class="math notranslate nohighlight">\(r=0\)</span>, the probability of any detections is 0, so the log-likelihood is <span class="math notranslate nohighlight">\(-\infty\)</span> and the likelihood is 0.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">grid_update</span><span class="p">(</span><span class="n">prior</span><span class="p">,</span> <span class="n">table</span><span class="p">,</span> <span class="n">freqs</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Compute the posterior distribution on the grid.</span>
+
+<span class="sd">    prior: DataFrame with lam down the rows and r across the columns</span>
+<span class="sd">    table: array from make_detection_table</span>
+<span class="sd">    freqs: number of sites with 0..T detections</span>
+
+<span class="sd">    returns: DataFrame</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">observed</span> <span class="o">=</span> <span class="n">freqs</span> <span class="o">&gt;</span> <span class="mi">0</span>
+    <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">divide</span><span class="o">=</span><span class="s1">&#39;ignore&#39;</span><span class="p">):</span>
+        <span class="n">log_table</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="n">observed</span><span class="p">])</span>
+    <span class="n">f</span> <span class="o">=</span> <span class="n">freqs</span><span class="p">[</span><span class="n">observed</span><span class="p">][:,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span>
+    <span class="n">loglike</span> <span class="o">=</span> <span class="p">(</span><span class="n">f</span> <span class="o">*</span> <span class="n">log_table</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">like</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">loglike</span> <span class="o">-</span> <span class="n">loglike</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>
+    <span class="n">posterior</span> <span class="o">=</span> <span class="n">prior</span> <span class="o">*</span> <span class="n">like</span>
+    <span class="k">return</span> <span class="n">posterior</span> <span class="o">/</span> <span class="n">posterior</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<p>Now let’s simulate 50 sites with <span class="math notranslate nohighlight">\(\lambda = 0.55\)</span> and <span class="math notranslate nohighlight">\(r = 0.18\)</span>, which are close to the estimates we’ll get from real data in the next section.
+We’ll use the same birds for both simulations, visiting each site once in the first and eleven times in the second.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">17</span><span class="p">)</span>
+
+<span class="n">R</span> <span class="o">=</span> <span class="mi">50</span>
+<span class="n">lam_true</span><span class="p">,</span> <span class="n">r_true</span> <span class="o">=</span> <span class="mf">0.55</span><span class="p">,</span> <span class="mf">0.18</span>
+<span class="n">N_sim</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">poisson</span><span class="p">(</span><span class="n">lam_true</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">R</span><span class="p">)</span>
+<span class="n">p_sim</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">r_true</span><span class="p">)</span> <span class="o">**</span> <span class="n">N_sim</span>
+
+<span class="n">y1</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">binomial</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">p_sim</span><span class="p">)</span>
+<span class="n">y11</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">binomial</span><span class="p">(</span><span class="mi">11</span><span class="p">,</span> <span class="n">p_sim</span><span class="p">)</span>
+
+<span class="n">freqs1</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">bincount</span><span class="p">(</span><span class="n">y1</span><span class="p">,</span> <span class="n">minlength</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">freqs11</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">bincount</span><span class="p">(</span><span class="n">y11</span><span class="p">,</span> <span class="n">minlength</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+<span class="n">freqs1</span><span class="p">,</span> <span class="n">freqs11</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(array([49,  1]), array([33,  3,  5,  6,  3,  0,  0,  0,  0,  0,  0,  0]))
+</pre></div>
+</div>
+</div>
+</div>
+<p>Here are the posterior distributions.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">table1</span> <span class="o">=</span> <span class="n">make_detection_table</span><span class="p">(</span><span class="n">lams</span><span class="p">,</span> <span class="n">rs</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">table11</span> <span class="o">=</span> <span class="n">make_detection_table</span><span class="p">(</span><span class="n">lams</span><span class="p">,</span> <span class="n">rs</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="mi">11</span><span class="p">)</span>
+
+<span class="n">posterior1</span> <span class="o">=</span> <span class="n">grid_update</span><span class="p">(</span><span class="n">prior</span><span class="p">,</span> <span class="n">table1</span><span class="p">,</span> <span class="n">freqs1</span><span class="p">)</span>
+<span class="n">posterior11</span> <span class="o">=</span> <span class="n">grid_update</span><span class="p">(</span><span class="n">prior</span><span class="p">,</span> <span class="n">table11</span><span class="p">,</span> <span class="n">freqs11</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">plot_contour</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">plot_ridge</span><span class="p">(</span><span class="n">product</span><span class="p">,</span> <span class="n">rs</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Plot the curve where lam * r = product.</span>
+
+<span class="sd">    product: value of lam * r</span>
+<span class="sd">    rs: values of r where the curve is plotted</span>
+<span class="sd">    options: passed to plt.plot</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">options</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">ls</span><span class="o">=</span><span class="s1">&#39;:&#39;</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s1">&#39;gray&#39;</span><span class="p">)</span> <span class="o">|</span> <span class="n">options</span>
+    <span class="n">xs</span> <span class="o">=</span> <span class="n">rs</span><span class="p">[</span><span class="n">rs</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">]</span>
+    <span class="n">plt</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">xs</span><span class="p">,</span> <span class="n">product</span> <span class="o">/</span> <span class="n">xs</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">figure</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">subplot</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">plot_contour</span><span class="p">(</span><span class="n">posterior1</span><span class="p">)</span>
+<span class="n">plot_ridge</span><span class="p">(</span><span class="n">lam_true</span> <span class="o">*</span> <span class="n">r_true</span><span class="p">,</span> <span class="n">rs</span><span class="p">)</span>
+<span class="n">decorate</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s1">&#39;One visit&#39;</span><span class="p">,</span> <span class="n">ylim</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span>
+
+<span class="n">plt</span><span class="o">.</span><span class="n">subplot</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+<span class="n">plot_contour</span><span class="p">(</span><span class="n">posterior11</span><span class="p">)</span>
+<span class="n">plot_ridge</span><span class="p">(</span><span class="n">lam_true</span> <span class="o">*</span> <span class="n">r_true</span><span class="p">,</span> <span class="n">rs</span><span class="p">)</span>
+<span class="n">decorate</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s1">&#39;Eleven visits&#39;</span><span class="p">,</span> <span class="n">ylim</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">])</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="_images/c2e2ab6c4d938d13b6e049df60f190817b46f6e4a9ed3d222656bbfcc502ccf5.png" src="_images/c2e2ab6c4d938d13b6e049df60f190817b46f6e4a9ed3d222656bbfcc502ccf5.png" />
+</div>
+</div>
+<p>The dotted line shows the curve where <span class="math notranslate nohighlight">\(\lambda r\)</span> equals its true value, <span class="math notranslate nohighlight">\(0.55 \times 0.18 \approx 0.1\)</span>.</p>
+<p>With one visit, the contours of the posterior distribution follow curves where <span class="math notranslate nohighlight">\(\lambda r\)</span> is constant: the data rule out combinations of <span class="math notranslate nohighlight">\(\lambda\)</span> and <span class="math notranslate nohighlight">\(r\)</span> where the product is too big, but along each curve they can’t tell the difference.
+In this simulation, birds were detected at only 1 of the 50 sites on the single visit, so the posterior favors values of <span class="math notranslate nohighlight">\(\lambda r\)</span> below the true value – but even with more data, the shape would be the same.</p>
+<p>With eleven visits, the posterior is concentrated in one part of the ridge, near the true values.</p>
+<p>So repeated visits are what make it possible to estimate abundance.
+Notice that the information about <span class="math notranslate nohighlight">\(\lambda\)</span> comes from the shape of the distribution of detections – not from counting anything.
+We’ll come back to this point at the end.</p>
+</section>
+<section id="the-catbird-data">
+<h2>The catbird data<a class="headerlink" href="#the-catbird-data" title="Link to this heading">#</a></h2>
+<p>As an example, we’ll use data from Royle and Nichols, who analyzed detections of gray catbirds along one route of the North American Breeding Bird Survey in New Hampshire in 1991.
+The sites in this survey are 50 stops along the route, each surveyed 11 times by the same observer.
+Here’s the number of sites where catbirds were detected on 0 to 11 visits.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">num_visits</span> <span class="o">=</span> <span class="mi">11</span>
+<span class="n">freqs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">31</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+<span class="n">freqs</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>np.int64(50)
+</pre></div>
+</div>
+</div>
+</div>
+<p>Catbirds were detected at 19 of the 50 sites, never more than 7 times.</p>
+<p>Before we compute the posterior distribution, let’s replicate the maximum likelihood estimates from the paper.
+The following function computes the negative log-likelihood, which we can minimize with SciPy.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">scipy.optimize</span><span class="w"> </span><span class="kn">import</span> <span class="n">minimize</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">neg_log_likelihood</span><span class="p">(</span><span class="n">params</span><span class="p">,</span> <span class="n">freqs</span><span class="p">):</span>
+    <span class="n">lam</span><span class="p">,</span> <span class="n">r</span> <span class="o">=</span> <span class="n">params</span>
+    <span class="k">return</span> <span class="o">-</span><span class="n">log_likelihood</span><span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">freqs</span><span class="p">)</span>
+
+<span class="n">result</span> <span class="o">=</span> <span class="n">minimize</span><span class="p">(</span><span class="n">neg_log_likelihood</span><span class="p">,</span> <span class="n">x0</span><span class="o">=</span><span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">],</span> <span class="n">args</span><span class="o">=</span><span class="p">(</span><span class="n">freqs</span><span class="p">,),</span>
+                  <span class="n">bounds</span><span class="o">=</span><span class="p">[(</span><span class="mf">0.01</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="p">(</span><span class="mf">0.01</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">)])</span>
+<span class="n">lam_mle</span><span class="p">,</span> <span class="n">r_mle</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">x</span>
+<span class="n">lam_mle</span><span class="p">,</span> <span class="n">r_mle</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">fun</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(np.float64(0.5460450036025701),
+ np.float64(0.1793134393082497),
+ np.float64(65.97153718518317))
+</pre></div>
+</div>
+</div>
+</div>
+<p>Royle and Nichols report <span class="math notranslate nohighlight">\(\hat\lambda = 0.546\)</span> and <span class="math notranslate nohighlight">\(\hat r = 0.179\)</span> (Table 1, model M1).
+Our results agree.</p>
+<p>Now here’s the posterior distribution on the grid.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">table</span> <span class="o">=</span> <span class="n">table11</span>
+<span class="n">posterior</span> <span class="o">=</span> <span class="n">grid_update</span><span class="p">(</span><span class="n">prior</span><span class="p">,</span> <span class="n">table</span><span class="p">,</span> <span class="n">freqs</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">joint_plot</span>
+
+<span class="n">joint_plot</span><span class="p">(</span><span class="n">posterior</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="_images/151f2c95c08b3838bac6840bb8fadc7c4fd5d99d85d01a218ea80c79974ad803.png" src="_images/151f2c95c08b3838bac6840bb8fadc7c4fd5d99d85d01a218ea80c79974ad803.png" />
+</div>
+</div>
+<p>Because the prior is uniform, the maximum of the joint posterior is at the maximum of the likelihood – within the precision of the grid – so it should be close to the MLE.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">posterior</span><span class="o">.</span><span class="n">stack</span><span class="p">()</span><span class="o">.</span><span class="n">idxmax</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(np.float64(0.55), np.float64(0.18))
+</pre></div>
+</div>
+</div>
+</div>
+<p>Here are the posterior distributions of <span class="math notranslate nohighlight">\(\lambda\)</span> and <span class="math notranslate nohighlight">\(r\)</span>, with medians and 90% credible intervals.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">marginal</span>
+
+<span class="n">posterior_lam</span> <span class="o">=</span> <span class="n">marginal</span><span class="p">(</span><span class="n">posterior</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">posterior_r</span> <span class="o">=</span> <span class="n">marginal</span><span class="p">(</span><span class="n">posterior</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">describe</span><span class="p">(</span><span class="n">pmf</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Median and 90% credible interval.&quot;&quot;&quot;</span>
+    <span class="k">return</span> <span class="n">pmf</span><span class="o">.</span><span class="n">median</span><span class="p">(),</span> <span class="n">pmf</span><span class="o">.</span><span class="n">credible_interval</span><span class="p">(</span><span class="mf">0.9</span><span class="p">)</span>
+
+<span class="n">describe</span><span class="p">(</span><span class="n">posterior_lam</span><span class="p">),</span> <span class="n">describe</span><span class="p">(</span><span class="n">posterior_r</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>((array(0.6), array([0.4 , 0.85])), (array(0.18), array([0.12, 0.24])))
+</pre></div>
+</div>
+</div>
+</div>
+<p>From the posterior distribution of <span class="math notranslate nohighlight">\(\lambda\)</span> we can compute the posterior distribution of <span class="math notranslate nohighlight">\(\psi = 1 - e^{-\lambda}\)</span>, the probability that a site is occupied.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">posterior_psi</span> <span class="o">=</span> <span class="n">Pmf</span><span class="p">(</span><span class="n">posterior_lam</span><span class="o">.</span><span class="n">ps</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">posterior_lam</span><span class="o">.</span><span class="n">qs</span><span class="p">))</span>
+<span class="n">describe</span><span class="p">(</span><span class="n">posterior_psi</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(array(0.45118836), array([0.32967995, 0.57258507]))
+</pre></div>
+</div>
+</div>
+</div>
+<p>The posterior median is about 0.45, with a 90% credible interval from 0.33 to 0.57, compared to 0.38 for the observed proportion of sites with at least one detection (19 out of 50).
+So the model estimates that some sites with no detections are occupied by catbirds that were never detected.</p>
+<section id="checking-the-bounds-of-the-prior">
+<h3>Checking the bounds of the prior<a class="headerlink" href="#checking-the-bounds-of-the-prior" title="Link to this heading">#</a></h3>
+<p>The bounds of the prior need some thought.
+As <span class="math notranslate nohighlight">\(\lambda\)</span> increases and <span class="math notranslate nohighlight">\(r\)</span> decreases, with their product fixed, the likelihood does not go to zero; it approaches the likelihood of a model where every site is occupied and all sites have the same probability of detection.
+So if we used a uniform prior for <span class="math notranslate nohighlight">\(\lambda\)</span> with no upper bound, the posterior distribution would not be proper.</p>
+<p>The bounds I chose are plausible for this example, but to check that they don’t determine the results, let’s run the update again with wider bounds.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">lams_wide</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">241</span><span class="p">)</span>
+<span class="n">rs_wide</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linspace</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">101</span><span class="p">)</span>
+
+<span class="n">prior_wide</span> <span class="o">=</span> <span class="n">make_joint</span><span class="p">(</span><span class="n">make_uniform</span><span class="p">(</span><span class="n">rs_wide</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">&#39;r&#39;</span><span class="p">),</span>
+                        <span class="n">make_uniform</span><span class="p">(</span><span class="n">lams_wide</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s1">&#39;lam&#39;</span><span class="p">))</span>
+<span class="n">table_wide</span> <span class="o">=</span> <span class="n">make_detection_table</span><span class="p">(</span><span class="n">lams_wide</span><span class="p">,</span> <span class="n">rs_wide</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="n">num_visits</span><span class="p">)</span>
+<span class="n">posterior_wide</span> <span class="o">=</span> <span class="n">grid_update</span><span class="p">(</span><span class="n">prior_wide</span><span class="p">,</span> <span class="n">table_wide</span><span class="p">,</span> <span class="n">freqs</span><span class="p">)</span>
+
+<span class="n">describe</span><span class="p">(</span><span class="n">marginal</span><span class="p">(</span><span class="n">posterior_wide</span><span class="p">,</span> <span class="mi">1</span><span class="p">)),</span> <span class="n">describe</span><span class="p">(</span><span class="n">marginal</span><span class="p">(</span><span class="n">posterior_wide</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>((array(0.6), array([0.4 , 0.85])), (array(0.18), array([0.12, 0.24])))
+</pre></div>
+</div>
+</div>
+</div>
+<p>The results are the same, so the bounds are wide enough.
+With <span class="math notranslate nohighlight">\(\lambda\)</span> as large as 12, the probability of more than 69 birds at a site is negligible, so stopping the sum at <span class="math notranslate nohighlight">\(n=69\)</span> is still accurate.</p>
+</section>
+</section>
+<section id="how-many-birds-are-there">
+<h2>How many birds are there?<a class="headerlink" href="#how-many-birds-are-there" title="Link to this heading">#</a></h2>
+<p>The paper’s title promises abundance, so let’s estimate the number of birds at a particular site.
+As an example, consider a site with 4 detections.</p>
+<p>Given the parameters, the prior distribution of <span class="math notranslate nohighlight">\(n\)</span> at the site is Poisson with mean <span class="math notranslate nohighlight">\(\lambda\)</span>, and the likelihood of 4 detections is binomial with <span class="math notranslate nohighlight">\(p = 1 - (1-r)^n\)</span>.
+So the conditional posterior distribution of <span class="math notranslate nohighlight">\(n\)</span> is proportional to their product.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">conditional_n</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">lam</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="n">num_visits</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Posterior distribution of n at a site with y detections, given the parameters.&quot;&quot;&quot;</span>
+    <span class="n">ps</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">r</span><span class="p">)</span> <span class="o">**</span> <span class="n">ns</span>
+    <span class="n">unnorm</span> <span class="o">=</span> <span class="n">poisson</span><span class="o">.</span><span class="n">pmf</span><span class="p">(</span><span class="n">ns</span><span class="p">,</span> <span class="n">lam</span><span class="p">)</span> <span class="o">*</span> <span class="n">binom</span><span class="o">.</span><span class="n">pmf</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">T</span><span class="p">,</span> <span class="n">ps</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">Pmf</span><span class="p">(</span><span class="n">unnorm</span> <span class="o">/</span> <span class="n">unnorm</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span> <span class="n">ns</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<p>Royle and Nichols compute this distribution using the maximum likelihood estimates of the parameters.
+This is sometimes called a “plug-in” estimate.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">plug_in4</span> <span class="o">=</span> <span class="n">conditional_n</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="n">lam_mle</span><span class="p">,</span> <span class="n">r_mle</span><span class="p">)</span>
+<span class="n">plug_in4</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>np.float64(1.5436494924894293)
+</pre></div>
+</div>
+</div>
+</div>
+<p>But we’re not sure about the values of the parameters, and the plug-in estimate doesn’t take that uncertainty into account.
+To get the posterior distribution of <span class="math notranslate nohighlight">\(n\)</span>, we compute the conditional distribution for every pair of parameters in the grid, and make a mixture, weighting each one by its posterior probability.</p>
+<p>Pairs with posterior probability 0, which happens at the edges of the grid, have no effect on the mixture, so we skip them.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_mixture</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">posterior_n_given_y</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">posterior</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Posterior distribution of n at a site with y detections.&quot;&quot;&quot;</span>
+    <span class="n">series</span> <span class="o">=</span> <span class="n">posterior</span><span class="o">.</span><span class="n">stack</span><span class="p">()</span>
+    <span class="n">series</span> <span class="o">=</span> <span class="n">series</span><span class="p">[</span><span class="n">series</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">]</span>
+    <span class="n">pmf_seq</span> <span class="o">=</span> <span class="p">[</span><span class="n">conditional_n</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">lam</span><span class="p">,</span> <span class="n">r</span><span class="p">)</span> <span class="k">for</span> <span class="n">lam</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">series</span><span class="o">.</span><span class="n">index</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">make_mixture</span><span class="p">(</span><span class="n">series</span><span class="p">,</span> <span class="n">pmf_seq</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">posterior_n4</span> <span class="o">=</span> <span class="n">posterior_n_given_y</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="n">posterior</span><span class="p">)</span>
+<span class="n">posterior_n4</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>np.float64(1.6064872841201079)
+</pre></div>
+</div>
+</div>
+</div>
+<p>Here’s what the two distributions look like.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">plug_in4</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span><span class="n">alpha</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">&#39;plug-in&#39;</span><span class="p">)</span>
+<span class="n">posterior_n4</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">color</span><span class="o">=</span><span class="s1">&#39;C1&#39;</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s1">&#39;o&#39;</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">&#39;posterior&#39;</span><span class="p">)</span>
+<span class="n">decorate</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">&#39;Number of birds&#39;</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">&#39;PMF&#39;</span><span class="p">,</span> <span class="n">xlim</span><span class="o">=</span><span class="p">[</span><span class="o">-</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">8.5</span><span class="p">])</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="_images/57b2a93d5e28af93331284ba84a1f28b5c7e3533a41b2c0bb698c9ad3ba7519a.png" src="_images/57b2a93d5e28af93331284ba84a1f28b5c7e3533a41b2c0bb698c9ad3ba7519a.png" />
+</div>
+</div>
+<p>The posterior distribution is a little wider and has a longer tail than the plug-in estimate, because it includes uncertainty about the parameters.</p>
+<section id="sites-with-no-detections">
+<h3>Sites with no detections<a class="headerlink" href="#sites-with-no-detections" title="Link to this heading">#</a></h3>
+<p>We can use the same functions to estimate the number of birds at sites where there were no detections, first with a plug-in estimate and then with posterior distribution of the parameters.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">plug_in0</span> <span class="o">=</span> <span class="n">conditional_n</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">lam_mle</span><span class="p">,</span> <span class="n">r_mle</span><span class="p">)</span>
+<span class="n">posterior_n0</span> <span class="o">=</span> <span class="n">posterior_n_given_y</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">posterior</span><span class="p">)</span>
+
+<span class="n">plug_in0</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="n">posterior_n0</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(np.float64(0.06211249507324378), np.float64(0.0815672604039879))
+</pre></div>
+</div>
+</div>
+</div>
+<p>For sites with no detections, the conditional distribution has a simple form.
+Given the parameters, the probability that a bird at the site is never detected is <span class="math notranslate nohighlight">\((1-r)^T\)</span>.
+If we thin a Poisson distribution with mean <span class="math notranslate nohighlight">\(\lambda\)</span> by keeping each bird with probability <span class="math notranslate nohighlight">\((1-r)^T\)</span>, the result is a Poisson distribution with mean <span class="math notranslate nohighlight">\(\lambda (1-r)^T\)</span>.
+We can use that to check the computation.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">plug_in0</span><span class="o">.</span><span class="n">ps</span><span class="p">,</span> <span class="n">poisson</span><span class="o">.</span><span class="n">pmf</span><span class="p">(</span><span class="n">ns</span><span class="p">,</span> <span class="n">lam_mle</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">r_mle</span><span class="p">)</span> <span class="o">**</span> <span class="n">num_visits</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>True
+</pre></div>
+</div>
+</div>
+</div>
+<p>Here’s the posterior probability that a site with no detections is occupied.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="mi">1</span> <span class="o">-</span> <span class="n">posterior_n0</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>np.float64(0.07678482755232596)
+</pre></div>
+</div>
+</div>
+</div>
+<p>Even after 11 visits with no detections, there’s about an 8% chance that a site is occupied.
+With 31 sites like that, we expect a few of them to have birds we never detected.</p>
+</section>
+<section id="total-abundance">
+<h3>Total abundance<a class="headerlink" href="#total-abundance" title="Link to this heading">#</a></h3>
+<p>Finally, let’s estimate the total number of birds at the 50 sites.</p>
+<p>Adding up the posterior means for the sites gives the posterior mean of the total, but to get the distribution of the total we need more than the site-by-site distributions.
+Given the parameters, the numbers of birds at different sites are independent.
+But the parameters are uncertain, and sites share the same parameters, so after we account for that uncertainty they are not independent: if <span class="math notranslate nohighlight">\(\lambda\)</span> is high, every site is likely to have more birds.</p>
+<p>So we’ll use sampling: we’ll draw pairs of parameters from the joint posterior distribution, then for each pair draw the number of birds at each site from its conditional distribution, and add them up.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">sample_total</span><span class="p">(</span><span class="n">lam_draws</span><span class="p">,</span> <span class="n">r_draws</span><span class="p">,</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">rng</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Sample the total number of birds, given draws of the parameters.&quot;&quot;&quot;</span>
+    <span class="n">totals</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">lam_draws</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">y</span><span class="p">,</span> <span class="n">f</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">freqs</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">f</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">lam</span><span class="p">,</span> <span class="n">r</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">lam_draws</span><span class="p">,</span> <span class="n">r_draws</span><span class="p">)):</span>
+            <span class="n">pmf</span> <span class="o">=</span> <span class="n">conditional_n</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">lam</span><span class="p">,</span> <span class="n">r</span><span class="p">)</span>
+            <span class="n">totals</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+=</span> <span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="n">ns</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">f</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">pmf</span><span class="o">.</span><span class="n">ps</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">totals</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">series</span> <span class="o">=</span> <span class="n">posterior</span><span class="o">.</span><span class="n">stack</span><span class="p">()</span>
+<span class="n">index</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">series</span><span class="p">),</span> <span class="n">size</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">series</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">())</span>
+<span class="n">lam_draws</span> <span class="o">=</span> <span class="n">series</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">get_level_values</span><span class="p">(</span><span class="s1">&#39;lam&#39;</span><span class="p">)[</span><span class="n">index</span><span class="p">]</span>
+<span class="n">r_draws</span> <span class="o">=</span> <span class="n">series</span><span class="o">.</span><span class="n">index</span><span class="o">.</span><span class="n">get_level_values</span><span class="p">(</span><span class="s1">&#39;r&#39;</span><span class="p">)[</span><span class="n">index</span><span class="p">]</span>
+
+<span class="n">totals_grid</span> <span class="o">=</span> <span class="n">sample_total</span><span class="p">(</span><span class="n">lam_draws</span><span class="p">,</span> <span class="n">r_draws</span><span class="p">,</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">rng</span><span class="p">)</span>
+<span class="n">posterior_total</span> <span class="o">=</span> <span class="n">Pmf</span><span class="o">.</span><span class="n">from_seq</span><span class="p">(</span><span class="n">totals_grid</span><span class="p">)</span>
+<span class="n">describe</span><span class="p">(</span><span class="n">posterior_total</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(array(28.), array([22., 38.]))
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">posterior_total</span><span class="o">.</span><span class="n">bar</span><span class="p">()</span>
+<span class="n">decorate</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">&#39;Total number of birds at 50 sites&#39;</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">&#39;PMF&#39;</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="_images/ec0b2ae162e8926b4db33a1d0317193266bc8d25fab9ac0c694f29108a27a5e2.png" src="_images/ec0b2ae162e8926b4db33a1d0317193266bc8d25fab9ac0c694f29108a27a5e2.png" />
+</div>
+</div>
+<p>According to the model, the posterior median is 28, with a 90% credible interval from 22 to 38.
+The total can’t be less than 19, because birds were detected at 19 sites – under the assumptions of the model, each of them has at least one bird.</p>
+</section>
+</section>
+<section id="a-hierarchical-model-in-pymc">
+<h2>A hierarchical model in PyMC<a class="headerlink" href="#a-hierarchical-model-in-pymc" title="Link to this heading">#</a></h2>
+<p>The grid algorithm made us do the marginalization ourselves, summing over the possible values of <span class="math notranslate nohighlight">\(n\)</span>.
+With PyMC we can write the model more clearly, with an unknown number of birds at each site.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pymc</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pm</span>
+
+<span class="n">ys</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">freqs</span><span class="p">)),</span> <span class="n">freqs</span><span class="p">)</span>
+
+<span class="k">with</span> <span class="n">pm</span><span class="o">.</span><span class="n">Model</span><span class="p">()</span> <span class="k">as</span> <span class="n">model</span><span class="p">:</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">Uniform</span><span class="p">(</span><span class="s1">&#39;r&#39;</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">)</span>
+    <span class="n">lam</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">Uniform</span><span class="p">(</span><span class="s1">&#39;lam&#39;</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="n">n</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">Poisson</span><span class="p">(</span><span class="s1">&#39;n&#39;</span><span class="p">,</span> <span class="n">mu</span><span class="o">=</span><span class="n">lam</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">ys</span><span class="p">))</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">r</span><span class="p">)</span> <span class="o">**</span> <span class="n">n</span>
+    <span class="n">y</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">Binomial</span><span class="p">(</span><span class="s1">&#39;y&#39;</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="n">num_visits</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">p</span><span class="p">,</span> <span class="n">observed</span><span class="o">=</span><span class="n">ys</span><span class="p">)</span>
+    <span class="n">total</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">Deterministic</span><span class="p">(</span><span class="s1">&#39;total&#39;</span><span class="p">,</span> <span class="n">n</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+
+<span class="n">pm</span><span class="o">.</span><span class="n">model_to_graphviz</span><span class="p">(</span><span class="n">model</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Fontconfig warning: We will not regenerate the cache because some cache files were generated by a newer version (0x2012003) of Fontconfig. Please regenerate the cache with the latest version of Fontconfig to avoid any unexpected behavior. (current version: 0x2012002)
+</pre></div>
+</div>
+<img alt="_images/6b643891d1a884ffb7026c15ba8b3d6bdfe537c3b4719734ed43d4a84a98aa69.svg" src="_images/6b643891d1a884ffb7026c15ba8b3d6bdfe537c3b4719734ed43d4a84a98aa69.svg" />
+</div>
+</div>
+<p>The model is concise, but it has 50 discrete variables, one for each site.
+PyMC can’t sample discrete variables with the NUTS sampler, so it uses a Metropolis sampler for them.
+That works, but it is not very efficient.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">with</span> <span class="n">model</span><span class="p">:</span>
+    <span class="n">idata</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="mi">2000</span><span class="p">,</span> <span class="n">tune</span><span class="o">=</span><span class="mi">2000</span><span class="p">,</span> <span class="n">random_seed</span><span class="o">=</span><span class="mi">17</span><span class="p">,</span> <span class="n">progressbar</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Multiprocess sampling (4 chains in 4 jobs)
+</pre></div>
+</div>
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>CompoundStep
+</pre></div>
+</div>
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>&gt;NUTS: [r, lam]
+</pre></div>
+</div>
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>&gt;Metropolis: [n]
+</pre></div>
+</div>
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Sampling 4 chains for 2_000 tune and 2_000 draw iterations (8_000 + 8_000 draws total) took 6 seconds.
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">arviz</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">az</span>
+
+<span class="n">summary</span> <span class="o">=</span> <span class="n">az</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="n">idata</span><span class="p">,</span> <span class="n">var_names</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;lam&#39;</span><span class="p">,</span> <span class="s1">&#39;r&#39;</span><span class="p">,</span> <span class="s1">&#39;total&#39;</span><span class="p">])</span>
+<span class="n">summary</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_html"><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>mean</th>
+      <th>sd</th>
+      <th>eti89_lb</th>
+      <th>eti89_ub</th>
+      <th>ess_bulk</th>
+      <th>ess_tail</th>
+      <th>r_hat</th>
+      <th>mcse_mean</th>
+      <th>mcse_sd</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>lam</th>
+      <td>0.59</td>
+      <td>0.145</td>
+      <td>0.39</td>
+      <td>0.84</td>
+      <td>663</td>
+      <td>867</td>
+      <td>1.01</td>
+      <td>0.0058</td>
+      <td>0.0036</td>
+    </tr>
+    <tr>
+      <th>r</th>
+      <td>0.178</td>
+      <td>0.035</td>
+      <td>0.12</td>
+      <td>0.23</td>
+      <td>552</td>
+      <td>764</td>
+      <td>1.01</td>
+      <td>0.0015</td>
+      <td>0.00059</td>
+    </tr>
+    <tr>
+      <th>total</th>
+      <td>28.5</td>
+      <td>5</td>
+      <td>22</td>
+      <td>38</td>
+      <td>363</td>
+      <td>461</td>
+      <td>1.02</td>
+      <td>0.27</td>
+      <td>0.23</td>
+    </tr>
+  </tbody>
+</table></div></div>
+</div>
+<p>The results are consistent with the grid algorithm.
+The values of <code class="docutils literal notranslate"><span class="pre">r_hat</span></code> are slightly above 1, which suggests that the Metropolis sampler is not mixing as well as we’d like, though the results are good enough for our purposes.
+And because the model includes the number of birds at each site, we get their posterior distributions directly.
+For example, here’s the posterior distribution of <span class="math notranslate nohighlight">\(n\)</span> for a site with 4 detections, compared to the result from the grid.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">n_samples</span> <span class="o">=</span> <span class="n">az</span><span class="o">.</span><span class="n">extract</span><span class="p">(</span><span class="n">idata</span><span class="p">,</span> <span class="n">var_names</span><span class="o">=</span><span class="s1">&#39;n&#39;</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">pmf_from_site</span><span class="p">(</span><span class="n">y</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Posterior distribution of n for the first site with y detections.&quot;&quot;&quot;</span>
+    <span class="n">sites</span> <span class="o">=</span> <span class="n">n_samples</span><span class="p">[</span><span class="n">ys</span> <span class="o">==</span> <span class="n">y</span><span class="p">]</span>
+    <span class="n">samples</span> <span class="o">=</span> <span class="n">sites</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">Pmf</span><span class="o">.</span><span class="n">from_seq</span><span class="p">(</span><span class="n">samples</span><span class="p">)</span>
+
+<span class="n">posterior_n4</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">color</span><span class="o">=</span><span class="s1">&#39;gray&#39;</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">&#39;grid&#39;</span><span class="p">)</span>
+<span class="n">pmf_from_site</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">ls</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s1">&#39;o&#39;</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">&#39;PyMC&#39;</span><span class="p">)</span>
+<span class="n">decorate</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s1">&#39;Number of birds&#39;</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s1">&#39;PMF&#39;</span><span class="p">,</span> <span class="n">xlim</span><span class="o">=</span><span class="p">[</span><span class="o">-</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">8.5</span><span class="p">])</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<img alt="_images/27582bfd7537a7cd3e3a5d836828e877c8f662abc60a02a9842a40c738799563.png" src="_images/27582bfd7537a7cd3e3a5d836828e877c8f662abc60a02a9842a40c738799563.png" />
+</div>
+</div>
+<p>And for a site with no detections.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">pmf_from_site</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="n">posterior_n4</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="n">pmf_from_site</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="n">posterior_n0</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(np.float64(1.5852499999999998),
+ np.float64(1.6064872841201079),
+ np.float64(0.075625),
+ np.float64(0.0815672604039879))
+</pre></div>
+</div>
+</div>
+</div>
+<p>The posterior distribution of the total is consistent with the one we computed by sampling from the grid.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">totals_pymc</span> <span class="o">=</span> <span class="n">az</span><span class="o">.</span><span class="n">extract</span><span class="p">(</span><span class="n">idata</span><span class="p">,</span> <span class="n">var_names</span><span class="o">=</span><span class="s1">&#39;total&#39;</span><span class="p">)</span>
+<span class="n">describe</span><span class="p">(</span><span class="n">Pmf</span><span class="o">.</span><span class="n">from_seq</span><span class="p">(</span><span class="n">totals_pymc</span><span class="p">)),</span> <span class="n">describe</span><span class="p">(</span><span class="n">posterior_total</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>((array(28.), array([22., 38.])), (array(28.), array([22., 38.])))
+</pre></div>
+</div>
+</div>
+</div>
+<p>PyMC records how long the sampler ran, not including the time it takes to compile the model.
+Here’s the sampling time, and the effective sample size per second for the two parameters.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">efficiency</span><span class="p">(</span><span class="n">idata</span><span class="p">,</span> <span class="n">summary</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Sampling time and effective sample size per second.&quot;&quot;&quot;</span>
+    <span class="n">elapsed</span> <span class="o">=</span> <span class="n">idata</span><span class="o">.</span><span class="n">posterior</span><span class="o">.</span><span class="n">attrs</span><span class="p">[</span><span class="s1">&#39;sampling_time&#39;</span><span class="p">]</span>
+    <span class="n">ess</span> <span class="o">=</span> <span class="n">summary</span><span class="o">.</span><span class="n">loc</span><span class="p">[[</span><span class="s1">&#39;lam&#39;</span><span class="p">,</span> <span class="s1">&#39;r&#39;</span><span class="p">],</span> <span class="s1">&#39;ess_bulk&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">elapsed</span><span class="p">,</span> <span class="p">(</span><span class="n">ess</span> <span class="o">/</span> <span class="n">elapsed</span><span class="p">)</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
+
+<span class="n">efficiency</span><span class="p">(</span><span class="n">idata</span><span class="p">,</span> <span class="n">summary</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(5.9011008739471436, {&#39;lam&#39;: 112.5, &#39;r&#39;: 93.7})
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="marginalization-in-pymc">
+<h2>Marginalization in PyMC<a class="headerlink" href="#marginalization-in-pymc" title="Link to this heading">#</a></h2>
+<p>The hierarchical model is easy to write, but the discrete variables slow down sampling.
+We can avoid them by doing in PyMC what we did on the grid: summing over the possible values of <span class="math notranslate nohighlight">\(n\)</span>, so the only parameters left are <span class="math notranslate nohighlight">\(\lambda\)</span> and <span class="math notranslate nohighlight">\(r\)</span>, which are continuous.</p>
+<p>Since the probability of the data depends only on the number of sites with each number of detections, we can work with the frequency table, as we did on the grid.
+The term for <span class="math notranslate nohighlight">\(n=0\)</span> gets special treatment: if there are no birds at a site, the probability of no detections is 1 and the probability of any detections is 0.
+So for <span class="math notranslate nohighlight">\(n=0\)</span> the term is the Poisson probability of <span class="math notranslate nohighlight">\(n=0\)</span>, which is <span class="math notranslate nohighlight">\(e^{-\lambda}\)</span>, if <span class="math notranslate nohighlight">\(y=0\)</span>, and 0 otherwise.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">ks_obs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">freqs</span><span class="p">)</span>
+<span class="n">f_obs</span> <span class="o">=</span> <span class="n">freqs</span><span class="p">[</span><span class="n">ks_obs</span><span class="p">]</span>
+<span class="n">ns_pos</span> <span class="o">=</span> <span class="n">ns</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
+
+<span class="k">with</span> <span class="n">pm</span><span class="o">.</span><span class="n">Model</span><span class="p">()</span> <span class="k">as</span> <span class="n">model_marg</span><span class="p">:</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">Uniform</span><span class="p">(</span><span class="s1">&#39;r&#39;</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">)</span>
+    <span class="n">lam</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">Uniform</span><span class="p">(</span><span class="s1">&#39;lam&#39;</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+
+    <span class="c1"># log probability of n = 1, 2, ...</span>
+    <span class="n">lp_n</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">logp</span><span class="p">(</span><span class="n">pm</span><span class="o">.</span><span class="n">Poisson</span><span class="o">.</span><span class="n">dist</span><span class="p">(</span><span class="n">mu</span><span class="o">=</span><span class="n">lam</span><span class="p">),</span> <span class="n">ns_pos</span><span class="p">)</span>
+
+    <span class="c1"># log probability of each observed number of detections, for each n</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">r</span><span class="p">)</span> <span class="o">**</span> <span class="n">ns_pos</span>
+    <span class="n">lp_k</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">logp</span><span class="p">(</span><span class="n">pm</span><span class="o">.</span><span class="n">Binomial</span><span class="o">.</span><span class="n">dist</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="n">num_visits</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">p</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]),</span> <span class="n">ks_obs</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">])</span>
+
+    <span class="c1"># sum over n, including the term for n = 0</span>
+    <span class="n">lp_pos</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">math</span><span class="o">.</span><span class="n">logsumexp</span><span class="p">(</span><span class="n">lp_n</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span> <span class="o">+</span> <span class="n">lp_k</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+    <span class="n">lp_zero</span> <span class="o">=</span> <span class="o">-</span><span class="n">lam</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">ks_obs</span> <span class="o">==</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">)</span>
+    <span class="n">lp_obs</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">math</span><span class="o">.</span><span class="n">logaddexp</span><span class="p">(</span><span class="n">lp_zero</span><span class="p">,</span> <span class="n">lp_pos</span><span class="p">)</span>
+
+    <span class="n">pm</span><span class="o">.</span><span class="n">Potential</span><span class="p">(</span><span class="s1">&#39;loglike&#39;</span><span class="p">,</span> <span class="p">(</span><span class="n">f_obs</span> <span class="o">*</span> <span class="n">lp_obs</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">with</span> <span class="n">model_marg</span><span class="p">:</span>
+    <span class="n">idata_marg</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="mi">1000</span><span class="p">,</span> <span class="n">random_seed</span><span class="o">=</span><span class="mi">17</span><span class="p">,</span> <span class="n">progressbar</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="n">summary_marg</span> <span class="o">=</span> <span class="n">az</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="n">idata_marg</span><span class="p">)</span>
+<span class="n">summary_marg</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>NUTS[nutpie]: [r, lam]
+</pre></div>
+</div>
+<div class="output text_html"><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>mean</th>
+      <th>sd</th>
+      <th>eti89_lb</th>
+      <th>eti89_ub</th>
+      <th>ess_bulk</th>
+      <th>ess_tail</th>
+      <th>r_hat</th>
+      <th>mcse_mean</th>
+      <th>mcse_sd</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>r</th>
+      <td>0.177</td>
+      <td>0.036</td>
+      <td>0.12</td>
+      <td>0.23</td>
+      <td>1912</td>
+      <td>1839</td>
+      <td>1.00</td>
+      <td>0.00082</td>
+      <td>0.00054</td>
+    </tr>
+    <tr>
+      <th>lam</th>
+      <td>0.597</td>
+      <td>0.162</td>
+      <td>0.38</td>
+      <td>0.88</td>
+      <td>1993</td>
+      <td>1941</td>
+      <td>1.00</td>
+      <td>0.0038</td>
+      <td>0.0044</td>
+    </tr>
+  </tbody>
+</table></div></div>
+</div>
+<p>The results are consistent with the grid and the hierarchical model.
+Here’s how they compare in efficiency.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">efficiency</span><span class="p">(</span><span class="n">idata_marg</span><span class="p">,</span> <span class="n">summary_marg</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(0.14420628547668457, {&#39;lam&#39;: 13821.7, &#39;r&#39;: 13259.7})
+</pre></div>
+</div>
+</div>
+</div>
+<p>The marginalized model yields more than 100 times as many effective samples per second as the hierarchical model.
+The marginalized version also benefits from working with the frequency table, but most of the difference comes from marginalizing: we used what we learned from the grid algorithm to eliminate the discrete variables, leaving two continuous parameters that NUTS handles well.</p>
+<p>The marginalized model doesn’t include the number of birds at each site, but we can recover the distribution of the total from the posterior samples of the parameters, the same way we did with the grid.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">draws</span> <span class="o">=</span> <span class="n">az</span><span class="o">.</span><span class="n">extract</span><span class="p">(</span><span class="n">idata_marg</span><span class="p">,</span> <span class="n">num_samples</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">random_seed</span><span class="o">=</span><span class="mi">17</span><span class="p">)</span>
+<span class="n">lam_draws</span> <span class="o">=</span> <span class="n">draws</span><span class="p">[</span><span class="s1">&#39;lam&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
+<span class="n">r_draws</span> <span class="o">=</span> <span class="n">draws</span><span class="p">[</span><span class="s1">&#39;r&#39;</span><span class="p">]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>
+<span class="n">totals_marg</span> <span class="o">=</span> <span class="n">sample_total</span><span class="p">(</span><span class="n">lam_draws</span><span class="p">,</span> <span class="n">r_draws</span><span class="p">,</span> <span class="n">freqs</span><span class="p">,</span> <span class="n">rng</span><span class="p">)</span>
+<span class="n">describe</span><span class="p">(</span><span class="n">Pmf</span><span class="o">.</span><span class="n">from_seq</span><span class="p">(</span><span class="n">totals_marg</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(array(28.), array([22., 40.]))
+</pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="what-if-the-model-is-wrong">
+<h2>What if the model is wrong?<a class="headerlink" href="#what-if-the-model-is-wrong" title="Link to this heading">#</a></h2>
+<p>Of course, these results depend on the assumptions of the model.</p>
+<p>In the Royle-Nichols model, the only reason some sites are easier to detect than others is that they have more birds.
+That’s what allows the model to estimate abundance: when some sites are detected on many visits and others on few, the model attributes the difference to the number of birds.
+But in the real world, detection also depends on vegetation, terrain, noise, the observer, and the behavior of the birds.
+If detection varies from site to site for reasons that have nothing to do with abundance, the model has no way to know – it will interpret any variation in detection as variation in abundance.</p>
+<p>To see this effect, let’s simulate a world where every site has exactly one bird, but the probability of detecting it varies from site to site.
+We’ll use the same design as the catbird survey, 50 sites and 11 visits.
+For each site, the probability of detecting the bird on each visit is drawn from a beta distribution with mean 0.2, which is similar to the detection probabilities estimated for the catbird.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">rng_sim</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">simulate_one_bird</span><span class="p">(</span><span class="n">rng</span><span class="p">,</span> <span class="n">R</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">T</span><span class="o">=</span><span class="mi">11</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Every site has one bird; detection varies between sites.&quot;&quot;&quot;</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">beta</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="n">R</span><span class="p">)</span>
+    <span class="n">y</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">binomial</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="n">p</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">bincount</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">minlength</span><span class="o">=</span><span class="n">T</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+
+<span class="n">freqs_sim</span> <span class="o">=</span> <span class="n">simulate_one_bird</span><span class="p">(</span><span class="n">rng_sim</span><span class="p">)</span>
+<span class="n">freqs_sim</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>array([10, 12,  9,  6,  8,  2,  1,  1,  1,  0,  0,  0])
+</pre></div>
+</div>
+</div>
+</div>
+<p>In this world, the true mean number of birds per site is 1, and every site is occupied.
+So, this world violates two assumptions of the model: detection varies between sites, and the number of birds is not Poisson – it is exactly 1 everywhere.</p>
+<p>Now let’s fit the Royle-Nichols model.
+With the original prior, the posterior distribution of <span class="math notranslate nohighlight">\(\lambda\)</span> runs up against the upper bound at 3, so I’ll use the wider prior from the check in the previous section, with <span class="math notranslate nohighlight">\(\lambda\)</span> up to 12 and <span class="math notranslate nohighlight">\(r\)</span> up to 1.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">posterior_sim</span> <span class="o">=</span> <span class="n">grid_update</span><span class="p">(</span><span class="n">prior_wide</span><span class="p">,</span> <span class="n">table_wide</span><span class="p">,</span> <span class="n">freqs_sim</span><span class="p">)</span>
+<span class="n">joint_plot</span><span class="p">(</span><span class="n">posterior_sim</span><span class="o">.</span><span class="n">loc</span><span class="p">[:</span><span class="mi">6</span><span class="p">])</span>
+<span class="n">posterior_sim</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="mf">6.01</span><span class="p">:]</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>np.float64(0.019635559631117516)
+</pre></div>
+</div>
+<img alt="_images/4c7d57b934b0681a2ec5e7599affa350969371d400b21a3fa2834100c3c50a25.png" src="_images/4c7d57b934b0681a2ec5e7599affa350969371d400b21a3fa2834100c3c50a25.png" />
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">posterior_lam_sim</span> <span class="o">=</span> <span class="n">marginal</span><span class="p">(</span><span class="n">posterior_sim</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+<span class="n">posterior_psi_sim</span> <span class="o">=</span> <span class="n">Pmf</span><span class="p">(</span><span class="n">posterior_lam_sim</span><span class="o">.</span><span class="n">ps</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">posterior_lam_sim</span><span class="o">.</span><span class="n">qs</span><span class="p">))</span>
+<span class="n">describe</span><span class="p">(</span><span class="n">posterior_lam_sim</span><span class="p">),</span> <span class="n">describe</span><span class="p">(</span><span class="n">posterior_psi_sim</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>((array(2.5), array([1.6, 4.8])),
+ (array(0.917915), array([0.79810348, 0.99177025])))
+</pre></div>
+</div>
+</div>
+</div>
+<p>The plot shows values of <span class="math notranslate nohighlight">\(\lambda\)</span> up to 6, which leaves out about 2% of the posterior probability.
+I also checked that the results don’t change if the upper bound on <span class="math notranslate nohighlight">\(\lambda\)</span> is 24 or the grid for <span class="math notranslate nohighlight">\(r\)</span> is finer.</p>
+<p>The posterior median of <span class="math notranslate nohighlight">\(\lambda\)</span> is about 2.5 birds per site, and the 90% credible interval, from about 1.6 to 4.8, does not contain the true value, 1.</p>
+<p>The model fits the simulated data by explaining the variation in detection the only way it can: sites that were detected often must have several birds, and sites that were detected rarely or never must have few or none.</p>
+<p>To produce enough sites with many detections, it needs a mean well above 1 – and since the Poisson distribution puts some probability at 0, it also concludes that some sites are empty.
+None of that is true; it is a consequence of the assumption that abundance is the only source of variation in detection.</p>
+</section>
+<section id="discussion">
+<h2>Discussion<a class="headerlink" href="#discussion" title="Link to this heading">#</a></h2>
+<p>The previous example shows that a model can produce a well-behaved posterior distribution – one that is precise and computationally unproblematic – that is nevertheless wrong, because the model’s assumptions don’t hold.</p>
+<p>Earlier we saw that repeated visits resolve a problem <em>within</em> the model: with one visit, the data can’t separate <span class="math notranslate nohighlight">\(\lambda\)</span> and <span class="math notranslate nohighlight">\(r\)</span>, and with eleven they can.
+But repeated visits don’t necessarily tell us what causes the differences in detection between sites.</p>
+<p>In the Royle-Nichols model, abundance is identifiable only if the key assumption of the model is true: that abundance is the only reason detection varies between sites.
+If something else – vegetation, noise, the observer, the behavior of the birds – also affects detection, the model will read that variation as abundance.</p>
+<p>This is a known problem in ecology.
+<a class="reference external" href="https://doi.org/10.1111/j.1541-0420.2005.00439.x">Royle</a> (<em>Biometrics</em>, 2006) points out that the number of individuals in the Royle-Nichols model “need not be interpreted as abundance per se” – it can be seen as just one of several ways to model variation in detection, which can fit the same data equally well and lead to different conclusions.
+<a class="reference external" href="https://doi.org/10.1111/j.0006-341X.2003.00129.x">Link</a> (<em>Biometrics</em>, 2003) proves a general version of this result for capture-recapture studies.
+A related model that uses counts instead of detections has been the subject of an active debate about when its estimates of abundance can be trusted.</p>
+<p>What can be done?
+The most common recommendation is to measure the factors that affect detection – like weather, time of day, and habitat – and include them in the model, so that variation in detection has somewhere to go other than abundance.
+And when abundance is the goal, methods that use more information, like marking individuals, are more reliable.</p>
+</section>
+</section>
+
+    <script type="text/x-thebe-config">
+    {
+        requestKernel: true,
+        binderOptions: {
+            repo: "binder-examples/jupyter-stacks-datascience",
+            ref: "master",
+        },
+        codeMirrorConfig: {
+            theme: "abcdef",
+            mode: "python"
+        },
+        kernelOptions: {
+            name: "python3",
+            path: "./."
+        },
+        predefinedOutput: true
+    }
+    </script>
+    <script>kernelName = 'python3'</script>
+
+                </article>
+              
+
+              
+              
+              
+              
+                <footer class="prev-next-footer d-print-none">
+                  
+<div class="prev-next-area">
+    <a class="left-prev"
+       href="ordinal.html"
+       title="previous page">
+      <i class="fa-solid fa-angle-left"></i>
+      <div class="prev-next-info">
+        <p class="prev-next-subtitle">previous</p>
+        <p class="prev-next-title">Ordinal Regression</p>
+      </div>
+    </a>
+</div>
+                </footer>
+              
+            </div>
+            
+            
+              
+                <dialog id="pst-secondary-sidebar-modal"></dialog>
+                <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
+
+
+  <div class="sidebar-secondary-item"><div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> Contents
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="visible nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-royle-nichols-model">The Royle-Nichols model</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#why-visit-more-than-once">Why visit more than once?</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#the-catbird-data">The catbird data</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#checking-the-bounds-of-the-prior">Checking the bounds of the prior</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#how-many-birds-are-there">How many birds are there?</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sites-with-no-detections">Sites with no detections</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#total-abundance">Total abundance</a></li>
+</ul>
+</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-hierarchical-model-in-pymc">A hierarchical model in PyMC</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#marginalization-in-pymc">Marginalization in PyMC</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-if-the-model-is-wrong">What if the model is wrong?</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discussion">Discussion</a></li>
+</ul>
+  </nav></div>
+
+</div></div>
+              
+            
+          </div>
+          <footer class="bd-footer-content">
+            
+<div class="bd-footer-content__inner container">
+  
+  <div class="footer-item">
+    
+<p class="component-author">
+By Allen B. Downey
+</p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+
+  <p class="copyright">
+    
+      © Copyright 2023.
+      <br/>
+    
+  </p>
+
+  </div>
+  
+  <div class="footer-item">
+    
+  </div>
+  
+  <div class="footer-item">
+    
+<div class="extra_footer">
+  <script>new Image().src="https://greenteapress.com/gh.gif?u="+encodeURIComponent(location.href)+"&r="+encodeURIComponent(document.referrer)</script>
+
+</div>
+  </div>
+  
+</div>
+          </footer>
+        
+
+      </main>
+    </div>
+  </div>
+  
+  <!-- Scripts loaded after <body> so the DOM is not blocked -->
+  <script defer src="_static/scripts/bootstrap.js?digest=8878045cc6db502f8baf"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=8878045cc6db502f8baf"></script>
+
+  <footer class="bd-footer">
+  </footer>
+  </body>
+</html>
