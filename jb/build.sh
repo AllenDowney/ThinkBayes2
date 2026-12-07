@@ -29,6 +29,7 @@ cp ../examples/frog.ipynb .
 cp ../examples/hepatitis.ipynb .
 cp ../examples/diabetes.ipynb .
 cp ../examples/ordinal.ipynb .
+cp ../examples/abundance.ipynb .
 cp ../soln/utils.py .
 
 # add tags to hide the solutions
