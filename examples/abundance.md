@@ -44,7 +44,7 @@ import sys
 IN_COLAB = 'google.colab' in sys.modules
 
 if IN_COLAB:
-    !pip install --quiet --upgrade "pymc>=6" "arviz>=1" "matplotlib>=3.11" empiricaldist
+    %pip install -q --upgrade "pymc>=6" "arviz>=1.1" nutpie "matplotlib>=3.11" empiricaldist
 ```
 
 ```python tags=["remove-cell"]
