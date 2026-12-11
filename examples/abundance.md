@@ -32,7 +32,7 @@ In this notebook we'll:
 
 * Estimate the number of birds at individual sites -- including sites where the species was never detected -- and the total across sites.
 
-* Implement the model in PyMC two, first as a hierarchical model and then in a marginalized form that is more efficient.
+* Implement the model in PyMC two ways, first as a hierarchical model and then in a marginalized form that is more efficient.
 
 Along the way we'll see why the sites have to be visited more than once, and what happens when the assumptions of the model are wrong.
 
@@ -463,7 +463,7 @@ posterior_n4 = posterior_n_given_y(4, posterior)
 posterior_n4.mean()
 ```
 
-Here's what the posterior distribution looks like, compared to the plug in estimate.
+Here's what the posterior distribution looks like, compared to the plug-in estimate.
 
 ```python
 plug_in4.bar(alpha=0.5, label='plug-in')
@@ -473,7 +473,7 @@ decorate(xlabel='Number of birds', ylabel='PMF', xlim=[-0.5, 8.5])
 
 The posterior distribution is a little wider and has a longer tail than the plug-in estimate, because it includes uncertainty about the parameters.
 
-We can use the same functions to estimate the number of birds at sites where there were no detections, first with a plug-in estimate and then with posterior distribution of the parameters.
+We can use the same functions to estimate the number of birds at sites where there were no detections, first with a plug-in estimate and then with the posterior distribution of the parameters.
 
 ```python
 plug_in0 = conditional_n(0, lam_mle, r_mle)
@@ -550,7 +550,7 @@ The total can't be less than 19, because birds were detected at 19 sites -- unde
 
 ## A hierarchical model in PyMC
 
-For this problem, the grid algorithm is a reasonably efficient -- it takes just a few seconds to run on a basic laptop.
+For this problem, the grid algorithm is reasonably efficient -- it takes just a few seconds to run on a basic laptop.
 But it is complicated by marginalization; that is, summing over the possible values of $n$.
 
 As an alternative, we'll consider two ways to implement this model in PyMC.
@@ -653,6 +653,7 @@ def pmf(dist, values):
 
 To write the likelihood, we have to think about what the data are.
 If each of the 50 sites independently has $k$ detections with probability $P(y=k)$, the frequency table follows a multinomial distribution with those probabilities.
+
 The log probability of the multinomial distribution is $\sum_k f_k \log P(y=k)$, plus a term that doesn't depend on the parameters -- so it is the log-likelihood we computed on the grid.
 
 So we can compute the probabilities the same way as `pmf_detections`, and use `pm.Multinomial` with the frequency table as the observed data.
@@ -677,13 +678,15 @@ with pm.Model() as model_marg:
     pm.Multinomial('freqs', n=freqs.sum(), p=probs, observed=freqs)
 ```
 
-There are two more differences from the grid version.
+Notice two differences from the grid version.
 
-First, if there are no birds at a site, $p$ is 0.
+* First, if there are no birds at a site, $p$ is 0.
 The probabilities are fine, but NUTS also needs the gradient of the log-likelihood with respect to the parameters, and that is not defined when $p$ is exactly 0.
 So we use `clip` to keep $p$ from going below $10^{-12}$, which is small enough to have no noticeable effect on the results.
 
-Second, because the sum stops at $n=69$, the probabilities don't quite add up to 1, so we normalize them.
+* Second, because the sum stops at $n=69$, the probabilities don't quite add up to 1, so we normalize them.
+
+Now let's sample.
 
 ```python
 with model_marg:
@@ -701,7 +704,6 @@ efficiency(idata_marg, summary_marg)
 ```
 
 The marginalized model yields more than 100 times as many effective samples per second as the hierarchical model.
-The marginalized version also benefits from working with the frequency table, but most of the difference comes from marginalizing: we used what we learned from the grid algorithm to eliminate the discrete variables, leaving two continuous parameters that NUTS handles well.
 
 The marginalized model doesn't include the number of birds at each site, but we can recover the distribution of the total from the posterior samples of the parameters, the same way we did with the grid.
 
@@ -714,7 +716,7 @@ describe(Pmf.from_seq(totals_marg))
 ```
 
 The frequency table works because all sites have the same parameters, so they are interchangeable.
-If we wanted to let abundance or detection depend on characteristics of each site -- like habitat or weather -- we would need a likelihood for each site, which we could write with `pm.CustomDist` or `pm.Mixture`.
+If we wanted to let abundance or detection depend on characteristics of each site -- like habitat or weather -- we would need a likelihood for each site.
 
 ## What if the model is wrong?
 
@@ -743,10 +745,10 @@ freqs_sim
 ```
 
 In this world, the true mean number of birds per site is 1, and every site is occupied.
-So, this world violates two assumptions of the model: detection varies between sites, and the number of birds is not Poisson -- it is exactly 1 everywhere.
+So this world violates two assumptions of the model: detection varies between sites, and the number of birds is not Poisson -- it is exactly 1 everywhere.
 
 Now let's fit the Royle-Nichols model.
-With the original prior, the posterior distribution of $\lambda$ runs up against the upper bound at 3, so I'll use the wider prior from the check in the previous section, with $\lambda$ up to 12 and $r$ up to 1.
+With the original prior, the posterior distribution of $\lambda$ runs up against the upper bound at 3, so I'll use the wider prior with $\lambda$ up to 12 and $r$ up to 1.
 
 ```python
 posterior_sim = grid_update(prior_wide, table_wide, freqs_sim)
@@ -760,31 +762,15 @@ posterior_psi_sim = Pmf(posterior_lam_sim.ps, 1 - np.exp(-posterior_lam_sim.qs))
 describe(posterior_lam_sim), describe(posterior_psi_sim)
 ```
 
-The plot shows values of $\lambda$ up to 6, which leaves out about 2% of the posterior probability.
-I also checked that the results don't change if the upper bound on $\lambda$ is 24 or the grid for $r$ is finer.
-
-The posterior median of $\lambda$ is about 2.5 birds per site, and the 90% credible interval, from about 1.6 to 4.8, does not contain the true value, 1.
+The posterior median of $\lambda$ is about 2.5 birds per site; the 90% credible interval, from about 1.6 to 4.8, does not contain the true value, 1.
 
 The model fits the simulated data by explaining the variation in detection the only way it can: sites that were detected often must have several birds, and sites that were detected rarely or never must have few or none.
 
 To produce enough sites with many detections, it needs a mean well above 1 -- and since the Poisson distribution puts some probability at 0, it also concludes that some sites are empty.
 None of that is true; it is a consequence of the assumption that abundance is the only source of variation in detection.
 
-## Discussion
-
-The previous example shows that a model can produce a well-behaved posterior distribution -- one that is precise and computationally unproblematic -- that is nevertheless wrong, because the model's assumptions don't hold.
-
-Earlier we saw that repeated visits resolve a problem *within* the model: with one visit, the data can't separate $\lambda$ and $r$, and with eleven they can.
-But repeated visits don't necessarily tell us what causes the differences in detection between sites.
-
-In the Royle-Nichols model, abundance is identifiable only if the key assumption of the model is true: that abundance is the only reason detection varies between sites.
-If something else -- vegetation, noise, the observer, the behavior of the birds -- also affects detection, the model will read that variation as abundance.
-
 This is a known problem in ecology.
 [Royle](https://doi.org/10.1111/j.1541-0420.2005.00439.x) (*Biometrics*, 2006) points out that the number of individuals in the Royle-Nichols model "need not be interpreted as abundance per se" -- it can be seen as just one of several ways to model variation in detection, which can fit the same data equally well and lead to different conclusions.
-[Link](https://doi.org/10.1111/j.0006-341X.2003.00129.x) (*Biometrics*, 2003) proves a general version of this result for capture-recapture studies.
-A related model that uses counts instead of detections has been the subject of an active debate about when its estimates of abundance can be trusted.
+[William Link](https://doi.org/10.1111/j.0006-341X.2003.00129.x) (*Biometrics*, 2003) proves a general version of this result for capture-recapture studies.
+A related model that uses counts instead of detections has been the subject of debate about when its estimates of abundance can be trusted; for two sides of it, see [Barker et al.](https://doi.org/10.1111/biom.12734) (*Biometrics*, 2018) and [Kéry](https://doi.org/10.1002/ecy.2093) (*Ecology*, 2018).
 
-What can be done?
-The most common recommendation is to measure the factors that affect detection -- like weather, time of day, and habitat -- and include them in the model, so that variation in detection has somewhere to go other than abundance.
-And when abundance is the goal, methods that use more information, like marking individuals, are more reliable.
