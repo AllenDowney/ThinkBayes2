@@ -502,6 +502,7 @@ The following function uses it to show the joint and marginal distributions in a
 ```python tags=["hide-cell"]
 import pandas as pd
 from seaborn import JointGrid
+from matplotlib.ticker import MaxNLocator
 
 def joint_plot(joint, **options):
     """Show joint and marginal distributions.
@@ -520,10 +521,18 @@ def joint_plot(joint, **options):
     data = pd.DataFrame({x:[0], y:[0]})
     g = JointGrid(x=x, y=y, data=data, **options)
 
+    # choose contour levels the way matplotlib does, but leave out
+    # the lowest, which outlines regions where the probability is 0
+    low = joint.to_numpy().min()
+    high = joint.to_numpy().max()
+    levels = MaxNLocator(nbins=8).tick_values(low, high)
+    levels = levels[levels > low]
+
     # replace the contour plot
     g.ax_joint.contour(joint.columns, 
                        joint.index, 
                        joint, 
+                       levels=levels,
                        cmap='viridis')
     
     # replace the marginals

@@ -105,7 +105,7 @@ To compute the probability of $y_i$ given only the parameters, $\lambda$ and $r$
 $$P(y_i \mid \lambda, r) = \sum_{n=0}^\infty \mathrm{Poisson}(n; \lambda) ~ \mathrm{Binomial}(y_i; T, 1 - (1-r)^n)$$
 
 In practice we stop the sum at a value of $n$ large enough that the remaining terms are negligible.
-Summing over an unobserved variable like this is called **marginalizing**, and it will come up several times in this notebook.
+Summing over an unobserved variable like this is called **marginalizing**; it will come up several times in this notebook.
 
 The following function computes this distribution for all possible values of $y$, from $0$ to $T$.
 
@@ -144,7 +144,7 @@ decorate(xlabel='Number of detections', ylabel='PMF')
 More than half of the sites have no detections -- some because they have no birds and some because we missed the birds that were there.
 Separating those two kinds of zeros is the central problem.
 
-One consequence of the model is that a site is occupied, meaning it has at least one bird, with probability
+One consequence of the model is that a site is occupied -- meaning it has at least one bird -- with probability
 
 $$\psi = P(N_i > 0) = 1 - e^{-\lambda}$$
 
@@ -185,11 +185,12 @@ That means we can't distinguish between a large number of birds that are hard to
 No matter how many sites we survey, one visit to each can tell us about $\lambda r$, but not about $\lambda$ and $r$ separately.
 
 With repeated visits, the situation is different.
-Many birds that are hard to detect produce sites that are detected on some visits and not others; a few birds that are easy to detect produce sites that are either detected often or never.
+If there are many birds that are hard to detect, we expect more sites with detections on some visits and not others.
+If there are only a few birds, but they are easy to detect, we expect more sites with detections often or never.
 So the *shape* of the distribution of detections carries information about $\lambda$ and $r$ separately.
 
 To see the difference, let's simulate data from the model and compute the posterior distribution of the parameters with one visit and with eleven.
-First we need a prior.
+
 I'll use uniform priors, with $\lambda$ from 0 to 3 birds per site and $r$ from 0 to 0.5.
 
 ```python
@@ -204,7 +205,7 @@ prior = make_joint(prior_r, prior_lam)
 prior.shape
 ```
 
-The prior is a `DataFrame` with values of $\lambda$ down the rows and values of $r$ across the columns.
+`make_joint` returns a `DataFrame` that represents the joint distribution of $\lambda$ and $r$, with values of $\lambda$ down the rows and values of $r$ across the columns.
 
 To compute the posterior, we need the likelihood of the data for every pair of parameters in the grid.
 The distribution of detections depends only on the parameters, not the data, so we can compute it once for every point in the grid and reuse it.
@@ -224,7 +225,11 @@ def make_detection_table(lams, rs, T):
 
 Then for a given frequency table, the log-likelihood for every point in the grid is a weighted sum of the log probabilities.
 We multiply each layer of the table by the number of sites with that many detections, and add up the layers.
-We skip values of $k$ with no sites, because where the probability is 0 the log is $-\infty$, and $0 \times -\infty$ is not a number.
+
+For values of $k$ where the frequency is 0, that means there were no sites with $k$ detections.
+That value of $k$ is not part of the data -- its factor in the likelihood is $P(y=k)^0 = 1$, whatever the parameters.
+So we leave those values out of the computation.
+
 At the edges of the grid, where $\lambda=0$ or $r=0$, the probability of any detections is 0, so the log-likelihood is $-\infty$ and the likelihood is 0.
 
 ```python
@@ -309,14 +314,11 @@ With one visit, the contours of the posterior distribution follow curves where $
 In this simulation, birds were detected at only 1 of the 50 sites on the single visit, so the posterior favors values of $\lambda r$ below the true value -- but even with more data, the shape would be the same.
 
 With eleven visits, the posterior is concentrated in one part of the ridge, near the true values.
-
-So repeated visits are what make it possible to estimate abundance.
-Notice that the information about $\lambda$ comes from the shape of the distribution of detections -- not from counting anything.
-We'll come back to this point at the end.
+Repeated visits make it possible to estimate abundance.
 
 ## The catbird data
 
-As an example, we'll use data from Royle and Nichols, who analyzed detections of gray catbirds along one route of the North American Breeding Bird Survey in New Hampshire in 1991.
+As an example, we'll use data from [Royle and Nichols](https://doi.org/10.1890/0012-9658(2003)084[0777:EAFRPA]2.0.CO;2), who analyzed detections of gray catbirds along one route of the North American Breeding Bird Survey in New Hampshire in 1991.
 The sites in this survey are 50 stops along the route, each surveyed 11 times by the same observer.
 Here's the number of sites where catbirds were detected on 0 to 11 visits.
 
@@ -328,7 +330,7 @@ freqs.sum()
 
 Catbirds were detected at 19 of the 50 sites, never more than 7 times.
 
-Before we compute the posterior distribution, let's replicate the maximum likelihood estimates from the paper.
+Before we compute the posterior distribution, we'll replicate the maximum likelihood estimates from the paper.
 The following function computes the negative log-likelihood, which we can minimize with SciPy.
 
 ```python
@@ -366,7 +368,7 @@ Because the prior is uniform, the maximum of the joint posterior is at the maxim
 posterior.stack().idxmax()
 ```
 
-Here are the posterior distributions of $\lambda$ and $r$, with medians and 90% credible intervals.
+Here are the medians and 90% credible intervals from the posterior distributions of $\lambda$ and $r$.
 
 ```python
 from utils import marginal
@@ -375,13 +377,15 @@ posterior_lam = marginal(posterior, 1)
 posterior_r = marginal(posterior, 0)
 
 def describe(pmf):
-    """Median and 90% credible interval."""
-    return float(pmf.median()), pmf.credible_interval(0.9)
+    """Median and 90% credible interval, rounded to 3 digits."""
+    median = round(float(pmf.median()), 3)
+    ci = np.round(pmf.credible_interval(0.9), 3)
+    return median, ci
 
 describe(posterior_lam), describe(posterior_r)
 ```
 
-From the posterior distribution of $\lambda$ we can compute the posterior distribution of $\psi = 1 - e^{-\lambda}$, the probability that a site is occupied.
+From the posterior distribution of $\lambda$ we can compute the posterior distribution of $\psi = 1 - e^{-\lambda}$, which is the probability that a site is occupied.
 
 ```python
 posterior_psi = Pmf(posterior_lam.ps, 1 - np.exp(-posterior_lam.qs))
@@ -411,12 +415,12 @@ posterior_wide = grid_update(prior_wide, table_wide, freqs)
 describe(marginal(posterior_wide, 1)), describe(marginal(posterior_wide, 0))
 ```
 
-The results are the same, so the bounds are wide enough.
-With $\lambda$ as large as 12, the probability of more than 69 birds at a site is negligible, so stopping the sum at $n=69$ is still accurate.
+The results are the same, so the bounds we started with are wide enough.
+With $\lambda$ as large as 12, the probability of more than 69 birds at a site is negligible, so stopping the sum at $n=69$ is sufficient.
 
 ## How many birds are there?
 
-The paper's title promises abundance, so let's estimate the number of birds at a particular site.
+The purpose of this method is to estimate abundance, so let's do it.
 As an example, consider a site with 4 detections.
 
 Given the parameters, the prior distribution of $n$ at the site is Poisson with mean $\lambda$, and the likelihood of 4 detections is binomial with $p = 1 - (1-r)^n$.
@@ -459,7 +463,7 @@ posterior_n4 = posterior_n_given_y(4, posterior)
 posterior_n4.mean()
 ```
 
-Here's what the two distributions look like.
+Here's what the posterior distribution looks like, compared to the plug in estimate.
 
 ```python
 plug_in4.bar(alpha=0.5, label='plug-in')
@@ -468,8 +472,6 @@ decorate(xlabel='Number of birds', ylabel='PMF', xlim=[-0.5, 8.5])
 ```
 
 The posterior distribution is a little wider and has a longer tail than the plug-in estimate, because it includes uncertainty about the parameters.
-
-### Sites with no detections
 
 We can use the same functions to estimate the number of birds at sites where there were no detections, first with a plug-in estimate and then with posterior distribution of the parameters.
 
@@ -480,10 +482,16 @@ posterior_n0 = posterior_n_given_y(0, posterior)
 plug_in0.mean(), posterior_n0.mean()
 ```
 
-For sites with no detections, the conditional distribution has a simple form.
-Given the parameters, the probability that a bird at the site is never detected is $(1-r)^T$.
-If we thin a Poisson distribution with mean $\lambda$ by keeping each bird with probability $(1-r)^T$, the result is a Poisson distribution with mean $\lambda (1-r)^T$.
-We can use that to check the computation.
+For sites with no detections, the posterior distribution of $n$ has a simple form.
+Given the parameters, the probability that a bird is never detected in $T$ visits is $q = (1-r)^T$, so if there are $n$ birds, the probability that none of them is detected is $q^n$.
+That's the likelihood of the data, $y = 0$.
+Multiplying by the Poisson prior, we get
+
+$$P(n \mid y=0) \propto \frac{\lambda^n e^{-\lambda}}{n!} q^n \propto \frac{(\lambda q)^n}{n!}$$
+
+which is a Poisson distribution with mean $\lambda q$.
+So at a site where we saw nothing, the number of birds is still Poisson, with the mean reduced by the factor $q$.
+We can use this result to check the computation.
 
 ```python
 np.allclose(plug_in0.ps, poisson.pmf(ns, lam_mle * (1 - r_mle) ** num_visits))
@@ -542,9 +550,11 @@ The total can't be less than 19, because birds were detected at 19 sites -- unde
 
 ## A hierarchical model in PyMC
 
-The grid algorithm made us do the marginalization ourselves, summing over the possible values of $n$.
-With PyMC we can write the model more clearly, with an unknown number of birds at each site.
+For this problem, the grid algorithm is a reasonably efficient -- it takes just a few seconds to run on a basic laptop.
+But it is complicated by marginalization; that is, summing over the possible values of $n$.
 
+As an alternative, we'll consider two ways to implement this model in PyMC.
+The first is a straightforward representation of the model.
 ```python
 import pymc as pm
 
@@ -562,13 +572,15 @@ pm.model_to_graphviz(model)
 ```
 
 The model is concise, but it has 50 discrete variables, one for each site.
-PyMC can't sample discrete variables with the NUTS sampler, so it uses a Metropolis sampler for them.
-That works, but it is not very efficient.
+PyMC can't sample discrete variables with the NUTS sampler, so it uses a Metropolis sampler, which is not very efficient.
 
 ```python
 with model:
     idata = pm.sample(2000, tune=2000, random_seed=17, progressbar=False)
 ```
+
+On a basic laptop, the sampler takes about 6 seconds.
+The results are consistent with the grid algorithm.
 
 ```python
 import arviz as az
@@ -577,8 +589,7 @@ summary = az.summary(idata, var_names=['lam', 'r', 'total'])
 summary
 ```
 
-The results are consistent with the grid algorithm.
-The values of `r_hat` are slightly above 1, which suggests that the Metropolis sampler is not mixing as well as we'd like, though the results are good enough for our purposes.
+The sampling diagnostics are not perfect, but pretty good.
 And because the model includes the number of birds at each site, we get their posterior distributions directly.
 For example, here's the posterior distribution of $n$ for a site with 4 detections, compared to the result from the grid.
 
@@ -596,11 +607,7 @@ pmf_from_site(4).plot(ls='', marker='o', label='PyMC')
 decorate(xlabel='Number of birds', ylabel='PMF', xlim=[-0.5, 8.5])
 ```
 
-And for a site with no detections.
-
-```python
-pmf_from_site(4).mean(), posterior_n4.mean(), pmf_from_site(0).mean(), posterior_n0.mean()
-```
+The differences are within the range we expect due to random sampling at this effective sample size.
 
 The posterior distribution of the total is consistent with the one we computed by sampling from the grid.
 
@@ -627,33 +634,56 @@ efficiency(idata, summary)
 The hierarchical model is easy to write, but the discrete variables slow down sampling.
 We can avoid them by doing in PyMC what we did on the grid: summing over the possible values of $n$, so the only parameters left are $\lambda$ and $r$, which are continuous.
 
-Since the probability of the data depends only on the number of sites with each number of detections, we can work with the frequency table, as we did on the grid.
-The term for $n=0$ gets special treatment: if there are no birds at a site, the probability of no detections is 1 and the probability of any detections is 0.
-So for $n=0$ the term is the Poisson probability of $n=0$, which is $e^{-\lambda}$, if $y=0$, and 0 otherwise.
+In fact, we can do the same computation we did on the grid.
+But SciPy functions like `binom.pmf` and `poisson.pmf` don't work with PyMC variables.
+Instead, we'll use PyMC distribution objects and the following helper function.
 
 ```python
-ks_obs = np.flatnonzero(freqs)
-f_obs = freqs[ks_obs]
-ns_pos = ns[1:]
+def pmf(dist, values):
+    """Probabilities of values under a PyMC distribution.
+
+    dist: PyMC distribution, like pm.Poisson.dist(mu=lam)
+    values: array of values, broadcast against the parameters of dist
+
+    returns: PyMC tensor of probabilities
+    """
+    log_probs = pm.logp(dist, values)
+    return pm.math.exp(log_probs)
+```
+
+To write the likelihood, we have to think about what the data are.
+If each of the 50 sites independently has $k$ detections with probability $P(y=k)$, the frequency table follows a multinomial distribution with those probabilities.
+The log probability of the multinomial distribution is $\sum_k f_k \log P(y=k)$, plus a term that doesn't depend on the parameters -- so it is the log-likelihood we computed on the grid.
+
+So we can compute the probabilities the same way as `pmf_detections`, and use `pm.Multinomial` with the frequency table as the observed data.
+
+```python
+ks = np.arange(num_visits + 1)
 
 with pm.Model() as model_marg:
     r = pm.Uniform('r', 0, 0.5)
     lam = pm.Uniform('lam', 0, 3)
 
-    # log probability of n = 1, 2, ...
-    lp_n = pm.logp(pm.Poisson.dist(mu=lam), ns_pos)
+    # distribution of detections, as in pmf_detections
+    ps = 1 - (1 - r) ** ns
+    ps = pm.math.clip(ps, 1e-12, 1)
+    abundance = pm.Poisson.dist(mu=lam)
+    detections = pm.Binomial.dist(n=num_visits, p=ps)
+    prior_n = pmf(abundance, ns)
+    likelihood = pmf(detections, ks[:, None])
+    probs = likelihood @ prior_n
+    probs = probs / probs.sum()
 
-    # log probability of each observed number of detections, for each n
-    p = 1 - (1 - r) ** ns_pos
-    lp_k = pm.logp(pm.Binomial.dist(n=num_visits, p=p[None, :]), ks_obs[:, None])
-
-    # sum over n, including the term for n = 0
-    lp_pos = pm.math.logsumexp(lp_n[None, :] + lp_k, axis=1)
-    lp_zero = -lam + np.where(ks_obs == 0, 0.0, -np.inf)
-    lp_obs = pm.math.logaddexp(lp_zero, lp_pos)
-
-    pm.Potential('loglike', (f_obs * lp_obs).sum())
+    pm.Multinomial('freqs', n=freqs.sum(), p=probs, observed=freqs)
 ```
+
+There are two more differences from the grid version.
+
+First, if there are no birds at a site, $p$ is 0.
+The probabilities are fine, but NUTS also needs the gradient of the log-likelihood with respect to the parameters, and that is not defined when $p$ is exactly 0.
+So we use `clip` to keep $p$ from going below $10^{-12}$, which is small enough to have no noticeable effect on the results.
+
+Second, because the sum stops at $n=69$, the probabilities don't quite add up to 1, so we normalize them.
 
 ```python
 with model_marg:
@@ -682,6 +712,9 @@ r_draws = draws['r'].to_numpy()
 totals_marg = sample_total(lam_draws, r_draws, freqs, rng)
 describe(Pmf.from_seq(totals_marg))
 ```
+
+The frequency table works because all sites have the same parameters, so they are interchangeable.
+If we wanted to let abundance or detection depend on characteristics of each site -- like habitat or weather -- we would need a likelihood for each site, which we could write with `pm.CustomDist` or `pm.Mixture`.
 
 ## What if the model is wrong?
 
