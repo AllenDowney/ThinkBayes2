@@ -392,14 +392,12 @@
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#how-many-birds-are-there">How many birds are there?</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sites-with-no-detections">Sites with no detections</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#total-abundance">Total abundance</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-hierarchical-model-in-pymc">A hierarchical model in PyMC</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#marginalization-in-pymc">Marginalization in PyMC</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-if-the-model-is-wrong">What if the model is wrong?</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discussion">Discussion</a></li>
 </ul>
             </nav>
         </div>
@@ -424,7 +422,7 @@ It is also described in Royle and Dorazio, <em>Hierarchical Modeling and Inferen
 <ul class="simple">
 <li><p>Use a grid algorithm to compute the posterior distribution of the model parameters, replicating the results in the paper.</p></li>
 <li><p>Estimate the number of birds at individual sites – including sites where the species was never detected – and the total across sites.</p></li>
-<li><p>Implement the model in PyMC two, first as a hierarchical model and then in a marginalized form that is more efficient.</p></li>
+<li><p>Implement the model in PyMC two ways, first as a hierarchical model and then in a marginalized form that is more efficient.</p></li>
 </ul>
 <p>Along the way we’ll see why the sites have to be visited more than once, and what happens when the assumptions of the model are wrong.</p>
 <div class="cell docutils container">
@@ -460,7 +458,7 @@ To compute the probability of <span class="math notranslate nohighlight">\(y_i\)
 <div class="math notranslate nohighlight">
 \[P(y_i \mid \lambda, r) = \sum_{n=0}^\infty \mathrm{Poisson}(n; \lambda) ~ \mathrm{Binomial}(y_i; T, 1 - (1-r)^n)\]</div>
 <p>In practice we stop the sum at a value of <span class="math notranslate nohighlight">\(n\)</span> large enough that the remaining terms are negligible.
-Summing over an unobserved variable like this is called <strong>marginalizing</strong>, and it will come up several times in this notebook.</p>
+Summing over an unobserved variable like this is called <strong>marginalizing</strong>; it will come up several times in this notebook.</p>
 <p>The following function computes this distribution for all possible values of <span class="math notranslate nohighlight">\(y\)</span>, from <span class="math notranslate nohighlight">\(0\)</span> to <span class="math notranslate nohighlight">\(T\)</span>.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -504,7 +502,7 @@ Here’s the distribution of detections in 11 visits.</p>
 </div>
 <p>More than half of the sites have no detections – some because they have no birds and some because we missed the birds that were there.
 Separating those two kinds of zeros is the central problem.</p>
-<p>One consequence of the model is that a site is occupied, meaning it has at least one bird, with probability</p>
+<p>One consequence of the model is that a site is occupied – meaning it has at least one bird – with probability</p>
 <div class="math notranslate nohighlight">
 \[\psi = P(N_i &gt; 0) = 1 - e^{-\lambda}\]</div>
 <p>So if we can estimate <span class="math notranslate nohighlight">\(\lambda\)</span>, we can estimate the probability that a site is occupied.</p>
@@ -542,11 +540,11 @@ This result means that, with one visit, the probability of the data depends on <
 That means we can’t distinguish between a large number of birds that are hard to detect and a small number of birds that are easy to detect.
 No matter how many sites we survey, one visit to each can tell us about <span class="math notranslate nohighlight">\(\lambda r\)</span>, but not about <span class="math notranslate nohighlight">\(\lambda\)</span> and <span class="math notranslate nohighlight">\(r\)</span> separately.</p>
 <p>With repeated visits, the situation is different.
-Many birds that are hard to detect produce sites that are detected on some visits and not others; a few birds that are easy to detect produce sites that are either detected often or never.
+If there are many birds that are hard to detect, we expect more sites with detections on some visits and not others.
+If there are only a few birds, but they are easy to detect, we expect more sites with detections often or never.
 So the <em>shape</em> of the distribution of detections carries information about <span class="math notranslate nohighlight">\(\lambda\)</span> and <span class="math notranslate nohighlight">\(r\)</span> separately.</p>
-<p>To see the difference, let’s simulate data from the model and compute the posterior distribution of the parameters with one visit and with eleven.
-First we need a prior.
-I’ll use uniform priors, with <span class="math notranslate nohighlight">\(\lambda\)</span> from 0 to 3 birds per site and <span class="math notranslate nohighlight">\(r\)</span> from 0 to 0.5.</p>
+<p>To see the difference, let’s simulate data from the model and compute the posterior distribution of the parameters with one visit and with eleven.</p>
+<p>I’ll use uniform priors, with <span class="math notranslate nohighlight">\(\lambda\)</span> from 0 to 3 birds per site and <span class="math notranslate nohighlight">\(r\)</span> from 0 to 0.5.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_uniform</span><span class="p">,</span> <span class="n">make_joint</span>
@@ -567,7 +565,7 @@ I’ll use uniform priors, with <span class="math notranslate nohighlight">\(\la
 </div>
 </div>
 </div>
-<p>The prior is a <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code> with values of <span class="math notranslate nohighlight">\(\lambda\)</span> down the rows and values of <span class="math notranslate nohighlight">\(r\)</span> across the columns.</p>
+<p><code class="docutils literal notranslate"><span class="pre">make_joint</span></code> returns a <code class="docutils literal notranslate"><span class="pre">DataFrame</span></code> that represents the joint distribution of <span class="math notranslate nohighlight">\(\lambda\)</span> and <span class="math notranslate nohighlight">\(r\)</span>, with values of <span class="math notranslate nohighlight">\(\lambda\)</span> down the rows and values of <span class="math notranslate nohighlight">\(r\)</span> across the columns.</p>
 <p>To compute the posterior, we need the likelihood of the data for every pair of parameters in the grid.
 The distribution of detections depends only on the parameters, not the data, so we can compute it once for every point in the grid and reuse it.</p>
 <div class="cell docutils container">
@@ -587,9 +585,11 @@ The distribution of detections depends only on the parameters, not the data, so 
 </div>
 </div>
 <p>Then for a given frequency table, the log-likelihood for every point in the grid is a weighted sum of the log probabilities.
-We multiply each layer of the table by the number of sites with that many detections, and add up the layers.
-We skip values of <span class="math notranslate nohighlight">\(k\)</span> with no sites, because where the probability is 0 the log is <span class="math notranslate nohighlight">\(-\infty\)</span>, and <span class="math notranslate nohighlight">\(0 \times -\infty\)</span> is not a number.
-At the edges of the grid, where <span class="math notranslate nohighlight">\(\lambda=0\)</span> or <span class="math notranslate nohighlight">\(r=0\)</span>, the probability of any detections is 0, so the log-likelihood is <span class="math notranslate nohighlight">\(-\infty\)</span> and the likelihood is 0.</p>
+We multiply each layer of the table by the number of sites with that many detections, and add up the layers.</p>
+<p>For values of <span class="math notranslate nohighlight">\(k\)</span> where the frequency is 0, that means there were no sites with <span class="math notranslate nohighlight">\(k\)</span> detections.
+That value of <span class="math notranslate nohighlight">\(k\)</span> is not part of the data – its factor in the likelihood is <span class="math notranslate nohighlight">\(P(y=k)^0 = 1\)</span>, whatever the parameters.
+So we leave those values out of the computation.</p>
+<p>At the edges of the grid, where <span class="math notranslate nohighlight">\(\lambda=0\)</span> or <span class="math notranslate nohighlight">\(r=0\)</span>, the probability of any detections is 0, so the log-likelihood is <span class="math notranslate nohighlight">\(-\infty\)</span> and the likelihood is 0.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">grid_update</span><span class="p">(</span><span class="n">prior</span><span class="p">,</span> <span class="n">table</span><span class="p">,</span> <span class="n">freqs</span><span class="p">):</span>
@@ -687,14 +687,12 @@ We’ll use the same birds for both simulations, visiting each site once in the 
 <p>The dotted line shows the curve where <span class="math notranslate nohighlight">\(\lambda r\)</span> equals its true value, <span class="math notranslate nohighlight">\(0.55 \times 0.18 \approx 0.1\)</span>.</p>
 <p>With one visit, the contours of the posterior distribution follow curves where <span class="math notranslate nohighlight">\(\lambda r\)</span> is constant: the data rule out combinations of <span class="math notranslate nohighlight">\(\lambda\)</span> and <span class="math notranslate nohighlight">\(r\)</span> where the product is too big, but along each curve they can’t tell the difference.
 In this simulation, birds were detected at only 1 of the 50 sites on the single visit, so the posterior favors values of <span class="math notranslate nohighlight">\(\lambda r\)</span> below the true value – but even with more data, the shape would be the same.</p>
-<p>With eleven visits, the posterior is concentrated in one part of the ridge, near the true values.</p>
-<p>So repeated visits are what make it possible to estimate abundance.
-Notice that the information about <span class="math notranslate nohighlight">\(\lambda\)</span> comes from the shape of the distribution of detections – not from counting anything.
-We’ll come back to this point at the end.</p>
+<p>With eleven visits, the posterior is concentrated in one part of the ridge, near the true values.
+Repeated visits make it possible to estimate abundance.</p>
 </section>
 <section id="the-catbird-data">
 <h2>The catbird data<a class="headerlink" href="#the-catbird-data" title="Link to this heading">#</a></h2>
-<p>As an example, we’ll use data from Royle and Nichols, who analyzed detections of gray catbirds along one route of the North American Breeding Bird Survey in New Hampshire in 1991.
+<p>As an example, we’ll use data from <a class="reference external" href="https://doi.org/10.1890/0012-9658(2003)084%5B0777:EAFRPA%5D2.0.CO;2">Royle and Nichols</a>, who analyzed detections of gray catbirds along one route of the North American Breeding Bird Survey in New Hampshire in 1991.
 The sites in this survey are 50 stops along the route, each surveyed 11 times by the same observer.
 Here’s the number of sites where catbirds were detected on 0 to 11 visits.</p>
 <div class="cell docutils container">
@@ -706,13 +704,13 @@ Here’s the number of sites where catbirds were detected on 0 to 11 visits.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>np.int64(50)
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>50
 </pre></div>
 </div>
 </div>
 </div>
 <p>Catbirds were detected at 19 of the 50 sites, never more than 7 times.</p>
-<p>Before we compute the posterior distribution, let’s replicate the maximum likelihood estimates from the paper.
+<p>Before we compute the posterior distribution, we’ll replicate the maximum likelihood estimates from the paper.
 The following function computes the negative log-likelihood, which we can minimize with SciPy.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -730,9 +728,7 @@ The following function computes the negative log-likelihood, which we can minimi
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(np.float64(0.5460450036025701),
- np.float64(0.1793134393082497),
- np.float64(65.97153718518317))
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(0.5460450036025701, 0.1793134393082497, 65.97153718518317)
 </pre></div>
 </div>
 </div>
@@ -757,7 +753,7 @@ Our results agree.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<img alt="_images/151f2c95c08b3838bac6840bb8fadc7c4fd5d99d85d01a218ea80c79974ad803.png" src="_images/151f2c95c08b3838bac6840bb8fadc7c4fd5d99d85d01a218ea80c79974ad803.png" />
+<img alt="_images/4749b99d0e5f6fe4b6517b127c7aabd89de192740e57dec246058b75962eb7f6.png" src="_images/4749b99d0e5f6fe4b6517b127c7aabd89de192740e57dec246058b75962eb7f6.png" />
 </div>
 </div>
 <p>Because the prior is uniform, the maximum of the joint posterior is at the maximum of the likelihood – within the precision of the grid – so it should be close to the MLE.</p>
@@ -768,12 +764,12 @@ Our results agree.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(np.float64(0.55), np.float64(0.18))
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(0.55, 0.18)
 </pre></div>
 </div>
 </div>
 </div>
-<p>Here are the posterior distributions of <span class="math notranslate nohighlight">\(\lambda\)</span> and <span class="math notranslate nohighlight">\(r\)</span>, with medians and 90% credible intervals.</p>
+<p>Here are the medians and 90% credible intervals from the posterior distributions of <span class="math notranslate nohighlight">\(\lambda\)</span> and <span class="math notranslate nohighlight">\(r\)</span>.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">marginal</span>
@@ -782,20 +778,22 @@ Our results agree.</p>
 <span class="n">posterior_r</span> <span class="o">=</span> <span class="n">marginal</span><span class="p">(</span><span class="n">posterior</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
 
 <span class="k">def</span><span class="w"> </span><span class="nf">describe</span><span class="p">(</span><span class="n">pmf</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Median and 90% credible interval.&quot;&quot;&quot;</span>
-    <span class="k">return</span> <span class="n">pmf</span><span class="o">.</span><span class="n">median</span><span class="p">(),</span> <span class="n">pmf</span><span class="o">.</span><span class="n">credible_interval</span><span class="p">(</span><span class="mf">0.9</span><span class="p">)</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Median and 90% credible interval, rounded to 3 digits.&quot;&quot;&quot;</span>
+    <span class="n">median</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">pmf</span><span class="o">.</span><span class="n">median</span><span class="p">()),</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="n">ci</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">pmf</span><span class="o">.</span><span class="n">credible_interval</span><span class="p">(</span><span class="mf">0.9</span><span class="p">),</span> <span class="mi">3</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">median</span><span class="p">,</span> <span class="n">ci</span>
 
 <span class="n">describe</span><span class="p">(</span><span class="n">posterior_lam</span><span class="p">),</span> <span class="n">describe</span><span class="p">(</span><span class="n">posterior_r</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>((array(0.6), array([0.4 , 0.85])), (array(0.18), array([0.12, 0.24])))
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>((0.6, array([0.4 , 0.85])), (0.18, array([0.12, 0.24])))
 </pre></div>
 </div>
 </div>
 </div>
-<p>From the posterior distribution of <span class="math notranslate nohighlight">\(\lambda\)</span> we can compute the posterior distribution of <span class="math notranslate nohighlight">\(\psi = 1 - e^{-\lambda}\)</span>, the probability that a site is occupied.</p>
+<p>From the posterior distribution of <span class="math notranslate nohighlight">\(\lambda\)</span> we can compute the posterior distribution of <span class="math notranslate nohighlight">\(\psi = 1 - e^{-\lambda}\)</span>, which is the probability that a site is occupied.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">posterior_psi</span> <span class="o">=</span> <span class="n">Pmf</span><span class="p">(</span><span class="n">posterior_lam</span><span class="o">.</span><span class="n">ps</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">posterior_lam</span><span class="o">.</span><span class="n">qs</span><span class="p">))</span>
@@ -804,7 +802,7 @@ Our results agree.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(array(0.45118836), array([0.32967995, 0.57258507]))
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(0.451, array([0.33 , 0.573]))
 </pre></div>
 </div>
 </div>
@@ -832,18 +830,18 @@ So if we used a uniform prior for <span class="math notranslate nohighlight">\(\
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>((array(0.6), array([0.4 , 0.85])), (array(0.18), array([0.12, 0.24])))
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>((0.6, array([0.4 , 0.85])), (0.18, array([0.12, 0.24])))
 </pre></div>
 </div>
 </div>
 </div>
-<p>The results are the same, so the bounds are wide enough.
-With <span class="math notranslate nohighlight">\(\lambda\)</span> as large as 12, the probability of more than 69 birds at a site is negligible, so stopping the sum at <span class="math notranslate nohighlight">\(n=69\)</span> is still accurate.</p>
+<p>The results are the same, so the bounds we started with are wide enough.
+With <span class="math notranslate nohighlight">\(\lambda\)</span> as large as 12, the probability of more than 69 birds at a site is negligible, so stopping the sum at <span class="math notranslate nohighlight">\(n=69\)</span> is sufficient.</p>
 </section>
 </section>
 <section id="how-many-birds-are-there">
 <h2>How many birds are there?<a class="headerlink" href="#how-many-birds-are-there" title="Link to this heading">#</a></h2>
-<p>The paper’s title promises abundance, so let’s estimate the number of birds at a particular site.
+<p>The purpose of this method is to estimate abundance, so let’s do it.
 As an example, consider a site with 4 detections.</p>
 <p>Given the parameters, the prior distribution of <span class="math notranslate nohighlight">\(n\)</span> at the site is Poisson with mean <span class="math notranslate nohighlight">\(\lambda\)</span>, and the likelihood of 4 detections is binomial with <span class="math notranslate nohighlight">\(p = 1 - (1-r)^n\)</span>.
 So the conditional posterior distribution of <span class="math notranslate nohighlight">\(n\)</span> is proportional to their product.</p>
@@ -868,7 +866,7 @@ This is sometimes called a “plug-in” estimate.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>np.float64(1.5436494924894293)
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>1.5436494924894293
 </pre></div>
 </div>
 </div>
@@ -898,12 +896,12 @@ To get the posterior distribution of <span class="math notranslate nohighlight">
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>np.float64(1.6064872841201079)
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>1.6064872841201079
 </pre></div>
 </div>
 </div>
 </div>
-<p>Here’s what the two distributions look like.</p>
+<p>Here’s what the posterior distribution looks like, compared to the plug-in estimate.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">plug_in4</span><span class="o">.</span><span class="n">bar</span><span class="p">(</span><span class="n">alpha</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s1">&#39;plug-in&#39;</span><span class="p">)</span>
@@ -917,9 +915,7 @@ To get the posterior distribution of <span class="math notranslate nohighlight">
 </div>
 </div>
 <p>The posterior distribution is a little wider and has a longer tail than the plug-in estimate, because it includes uncertainty about the parameters.</p>
-<section id="sites-with-no-detections">
-<h3>Sites with no detections<a class="headerlink" href="#sites-with-no-detections" title="Link to this heading">#</a></h3>
-<p>We can use the same functions to estimate the number of birds at sites where there were no detections, first with a plug-in estimate and then with posterior distribution of the parameters.</p>
+<p>We can use the same functions to estimate the number of birds at sites where there were no detections, first with a plug-in estimate and then with the posterior distribution of the parameters.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">plug_in0</span> <span class="o">=</span> <span class="n">conditional_n</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">lam_mle</span><span class="p">,</span> <span class="n">r_mle</span><span class="p">)</span>
@@ -930,15 +926,20 @@ To get the posterior distribution of <span class="math notranslate nohighlight">
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(np.float64(0.06211249507324378), np.float64(0.0815672604039879))
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(0.06211249507324378, 0.0815672604039879)
 </pre></div>
 </div>
 </div>
 </div>
-<p>For sites with no detections, the conditional distribution has a simple form.
-Given the parameters, the probability that a bird at the site is never detected is <span class="math notranslate nohighlight">\((1-r)^T\)</span>.
-If we thin a Poisson distribution with mean <span class="math notranslate nohighlight">\(\lambda\)</span> by keeping each bird with probability <span class="math notranslate nohighlight">\((1-r)^T\)</span>, the result is a Poisson distribution with mean <span class="math notranslate nohighlight">\(\lambda (1-r)^T\)</span>.
-We can use that to check the computation.</p>
+<p>For sites with no detections, the posterior distribution of <span class="math notranslate nohighlight">\(n\)</span> has a simple form.
+Given the parameters, the probability that a bird is never detected in <span class="math notranslate nohighlight">\(T\)</span> visits is <span class="math notranslate nohighlight">\(q = (1-r)^T\)</span>, so if there are <span class="math notranslate nohighlight">\(n\)</span> birds, the probability that none of them is detected is <span class="math notranslate nohighlight">\(q^n\)</span>.
+That’s the likelihood of the data, <span class="math notranslate nohighlight">\(y = 0\)</span>.
+Multiplying by the Poisson prior, we get</p>
+<div class="math notranslate nohighlight">
+\[P(n \mid y=0) \propto \frac{\lambda^n e^{-\lambda}}{n!} q^n \propto \frac{(\lambda q)^n}{n!}\]</div>
+<p>which is a Poisson distribution with mean <span class="math notranslate nohighlight">\(\lambda q\)</span>.
+So at a site where we saw nothing, the number of birds is still Poisson, with the mean reduced by the factor <span class="math notranslate nohighlight">\(q\)</span>.
+We can use this result to check the computation.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">plug_in0</span><span class="o">.</span><span class="n">ps</span><span class="p">,</span> <span class="n">poisson</span><span class="o">.</span><span class="n">pmf</span><span class="p">(</span><span class="n">ns</span><span class="p">,</span> <span class="n">lam_mle</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">r_mle</span><span class="p">)</span> <span class="o">**</span> <span class="n">num_visits</span><span class="p">))</span>
@@ -959,14 +960,13 @@ We can use that to check the computation.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>np.float64(0.07678482755232596)
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>0.07678482755232596
 </pre></div>
 </div>
 </div>
 </div>
 <p>Even after 11 visits with no detections, there’s about an 8% chance that a site is occupied.
 With 31 sites like that, we expect a few of them to have birds we never detected.</p>
-</section>
 <section id="total-abundance">
 <h3>Total abundance<a class="headerlink" href="#total-abundance" title="Link to this heading">#</a></h3>
 <p>Finally, let’s estimate the total number of birds at the 50 sites.</p>
@@ -1004,7 +1004,7 @@ But the parameters are uncertain, and sites share the same parameters, so after 
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(array(28.), array([22., 38.]))
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(28.0, array([22., 38.]))
 </pre></div>
 </div>
 </div>
@@ -1026,8 +1026,10 @@ The total can’t be less than 19, because birds were detected at 19 sites – u
 </section>
 <section id="a-hierarchical-model-in-pymc">
 <h2>A hierarchical model in PyMC<a class="headerlink" href="#a-hierarchical-model-in-pymc" title="Link to this heading">#</a></h2>
-<p>The grid algorithm made us do the marginalization ourselves, summing over the possible values of <span class="math notranslate nohighlight">\(n\)</span>.
-With PyMC we can write the model more clearly, with an unknown number of birds at each site.</p>
+<p>For this problem, the grid algorithm is reasonably efficient – it takes just a few seconds to run on a basic laptop.
+But it is complicated by marginalization; that is, summing over the possible values of <span class="math notranslate nohighlight">\(n\)</span>.</p>
+<p>As an alternative, we’ll consider two ways to implement this model in PyMC.
+The first is a straightforward representation of the model.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">pymc</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pm</span>
@@ -1047,15 +1049,11 @@ With PyMC we can write the model more clearly, with an unknown number of birds a
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Fontconfig warning: We will not regenerate the cache because some cache files were generated by a newer version (0x2012003) of Fontconfig. Please regenerate the cache with the latest version of Fontconfig to avoid any unexpected behavior. (current version: 0x2012002)
-</pre></div>
-</div>
-<img alt="_images/6b643891d1a884ffb7026c15ba8b3d6bdfe537c3b4719734ed43d4a84a98aa69.svg" src="_images/6b643891d1a884ffb7026c15ba8b3d6bdfe537c3b4719734ed43d4a84a98aa69.svg" />
+<img alt="_images/5034b0194dec8a47098948bf9ce05553b219837795d70059b15c144905a0af37.svg" src="_images/5034b0194dec8a47098948bf9ce05553b219837795d70059b15c144905a0af37.svg" />
 </div>
 </div>
 <p>The model is concise, but it has 50 discrete variables, one for each site.
-PyMC can’t sample discrete variables with the NUTS sampler, so it uses a Metropolis sampler for them.
-That works, but it is not very efficient.</p>
+PyMC can’t sample discrete variables with the NUTS sampler, so it uses a Metropolis sampler, which is not very efficient.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">with</span> <span class="n">model</span><span class="p">:</span>
@@ -1081,6 +1079,8 @@ That works, but it is not very efficient.</p>
 </div>
 </div>
 </div>
+<p>On a basic laptop, the sampler takes about 6 seconds.
+The results are consistent with the grid algorithm.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">arviz</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">az</span>
@@ -1146,8 +1146,7 @@ That works, but it is not very efficient.</p>
   </tbody>
 </table></div></div>
 </div>
-<p>The results are consistent with the grid algorithm.
-The values of <code class="docutils literal notranslate"><span class="pre">r_hat</span></code> are slightly above 1, which suggests that the Metropolis sampler is not mixing as well as we’d like, though the results are good enough for our purposes.
+<p>The sampling diagnostics are not perfect, but pretty good.
 And because the model includes the number of birds at each site, we get their posterior distributions directly.
 For example, here’s the posterior distribution of <span class="math notranslate nohighlight">\(n\)</span> for a site with 4 detections, compared to the result from the grid.</p>
 <div class="cell docutils container">
@@ -1170,22 +1169,7 @@ For example, here’s the posterior distribution of <span class="math notranslat
 <img alt="_images/27582bfd7537a7cd3e3a5d836828e877c8f662abc60a02a9842a40c738799563.png" src="_images/27582bfd7537a7cd3e3a5d836828e877c8f662abc60a02a9842a40c738799563.png" />
 </div>
 </div>
-<p>And for a site with no detections.</p>
-<div class="cell docutils container">
-<div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">pmf_from_site</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="n">posterior_n4</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="n">pmf_from_site</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="n">posterior_n0</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
-</pre></div>
-</div>
-</div>
-<div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(np.float64(1.5852499999999998),
- np.float64(1.6064872841201079),
- np.float64(0.075625),
- np.float64(0.0815672604039879))
-</pre></div>
-</div>
-</div>
-</div>
+<p>The differences are within the range we expect due to random sampling at this effective sample size.</p>
 <p>The posterior distribution of the total is consistent with the one we computed by sampling from the grid.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -1195,7 +1179,7 @@ For example, here’s the posterior distribution of <span class="math notranslat
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>((array(28.), array([22., 38.])), (array(28.), array([22., 38.])))
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>((28.0, array([22., 38.])), (28.0, array([22., 38.])))
 </pre></div>
 </div>
 </div>
@@ -1215,7 +1199,7 @@ Here’s the sampling time, and the effective sample size per second for the two
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(5.9011008739471436, {&#39;lam&#39;: 112.5, &#39;r&#39;: 93.7})
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(5.862931489944458, {&#39;lam&#39;: 113.2, &#39;r&#39;: 94.3})
 </pre></div>
 </div>
 </div>
@@ -1225,36 +1209,60 @@ Here’s the sampling time, and the effective sample size per second for the two
 <h2>Marginalization in PyMC<a class="headerlink" href="#marginalization-in-pymc" title="Link to this heading">#</a></h2>
 <p>The hierarchical model is easy to write, but the discrete variables slow down sampling.
 We can avoid them by doing in PyMC what we did on the grid: summing over the possible values of <span class="math notranslate nohighlight">\(n\)</span>, so the only parameters left are <span class="math notranslate nohighlight">\(\lambda\)</span> and <span class="math notranslate nohighlight">\(r\)</span>, which are continuous.</p>
-<p>Since the probability of the data depends only on the number of sites with each number of detections, we can work with the frequency table, as we did on the grid.
-The term for <span class="math notranslate nohighlight">\(n=0\)</span> gets special treatment: if there are no birds at a site, the probability of no detections is 1 and the probability of any detections is 0.
-So for <span class="math notranslate nohighlight">\(n=0\)</span> the term is the Poisson probability of <span class="math notranslate nohighlight">\(n=0\)</span>, which is <span class="math notranslate nohighlight">\(e^{-\lambda}\)</span>, if <span class="math notranslate nohighlight">\(y=0\)</span>, and 0 otherwise.</p>
+<p>In fact, we can do the same computation we did on the grid.
+But SciPy functions like <code class="docutils literal notranslate"><span class="pre">binom.pmf</span></code> and <code class="docutils literal notranslate"><span class="pre">poisson.pmf</span></code> don’t work with PyMC variables.
+Instead, we’ll use PyMC distribution objects and the following helper function.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
-<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">ks_obs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">freqs</span><span class="p">)</span>
-<span class="n">f_obs</span> <span class="o">=</span> <span class="n">freqs</span><span class="p">[</span><span class="n">ks_obs</span><span class="p">]</span>
-<span class="n">ns_pos</span> <span class="o">=</span> <span class="n">ns</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span>
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">pmf</span><span class="p">(</span><span class="n">dist</span><span class="p">,</span> <span class="n">values</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">&quot;&quot;&quot;Probabilities of values under a PyMC distribution.</span>
+
+<span class="sd">    dist: PyMC distribution, like pm.Poisson.dist(mu=lam)</span>
+<span class="sd">    values: array of values, broadcast against the parameters of dist</span>
+
+<span class="sd">    returns: PyMC tensor of probabilities</span>
+<span class="sd">    &quot;&quot;&quot;</span>
+    <span class="n">log_probs</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">logp</span><span class="p">(</span><span class="n">dist</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">pm</span><span class="o">.</span><span class="n">math</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">log_probs</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<p>To write the likelihood, we have to think about what the data are.
+If each of the 50 sites independently has <span class="math notranslate nohighlight">\(k\)</span> detections with probability <span class="math notranslate nohighlight">\(P(y=k)\)</span>, the frequency table follows a multinomial distribution with those probabilities.</p>
+<p>The log probability of the multinomial distribution is <span class="math notranslate nohighlight">\(\sum_k f_k \log P(y=k)\)</span>, plus a term that doesn’t depend on the parameters – so it is the log-likelihood we computed on the grid.</p>
+<p>So we can compute the probabilities the same way as <code class="docutils literal notranslate"><span class="pre">pmf_detections</span></code>, and use <code class="docutils literal notranslate"><span class="pre">pm.Multinomial</span></code> with the frequency table as the observed data.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">ks</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">num_visits</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
 
 <span class="k">with</span> <span class="n">pm</span><span class="o">.</span><span class="n">Model</span><span class="p">()</span> <span class="k">as</span> <span class="n">model_marg</span><span class="p">:</span>
     <span class="n">r</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">Uniform</span><span class="p">(</span><span class="s1">&#39;r&#39;</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">)</span>
     <span class="n">lam</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">Uniform</span><span class="p">(</span><span class="s1">&#39;lam&#39;</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
 
-    <span class="c1"># log probability of n = 1, 2, ...</span>
-    <span class="n">lp_n</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">logp</span><span class="p">(</span><span class="n">pm</span><span class="o">.</span><span class="n">Poisson</span><span class="o">.</span><span class="n">dist</span><span class="p">(</span><span class="n">mu</span><span class="o">=</span><span class="n">lam</span><span class="p">),</span> <span class="n">ns_pos</span><span class="p">)</span>
+    <span class="c1"># distribution of detections, as in pmf_detections</span>
+    <span class="n">ps</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">r</span><span class="p">)</span> <span class="o">**</span> <span class="n">ns</span>
+    <span class="n">ps</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">math</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">ps</span><span class="p">,</span> <span class="mf">1e-12</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">abundance</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">Poisson</span><span class="o">.</span><span class="n">dist</span><span class="p">(</span><span class="n">mu</span><span class="o">=</span><span class="n">lam</span><span class="p">)</span>
+    <span class="n">detections</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">Binomial</span><span class="o">.</span><span class="n">dist</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="n">num_visits</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">ps</span><span class="p">)</span>
+    <span class="n">prior_n</span> <span class="o">=</span> <span class="n">pmf</span><span class="p">(</span><span class="n">abundance</span><span class="p">,</span> <span class="n">ns</span><span class="p">)</span>
+    <span class="n">likelihood</span> <span class="o">=</span> <span class="n">pmf</span><span class="p">(</span><span class="n">detections</span><span class="p">,</span> <span class="n">ks</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">])</span>
+    <span class="n">probs</span> <span class="o">=</span> <span class="n">likelihood</span> <span class="o">@</span> <span class="n">prior_n</span>
+    <span class="n">probs</span> <span class="o">=</span> <span class="n">probs</span> <span class="o">/</span> <span class="n">probs</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
 
-    <span class="c1"># log probability of each observed number of detections, for each n</span>
-    <span class="n">p</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">r</span><span class="p">)</span> <span class="o">**</span> <span class="n">ns_pos</span>
-    <span class="n">lp_k</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">logp</span><span class="p">(</span><span class="n">pm</span><span class="o">.</span><span class="n">Binomial</span><span class="o">.</span><span class="n">dist</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="n">num_visits</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">p</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]),</span> <span class="n">ks_obs</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">])</span>
-
-    <span class="c1"># sum over n, including the term for n = 0</span>
-    <span class="n">lp_pos</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">math</span><span class="o">.</span><span class="n">logsumexp</span><span class="p">(</span><span class="n">lp_n</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span> <span class="o">+</span> <span class="n">lp_k</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
-    <span class="n">lp_zero</span> <span class="o">=</span> <span class="o">-</span><span class="n">lam</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">ks_obs</span> <span class="o">==</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">)</span>
-    <span class="n">lp_obs</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">math</span><span class="o">.</span><span class="n">logaddexp</span><span class="p">(</span><span class="n">lp_zero</span><span class="p">,</span> <span class="n">lp_pos</span><span class="p">)</span>
-
-    <span class="n">pm</span><span class="o">.</span><span class="n">Potential</span><span class="p">(</span><span class="s1">&#39;loglike&#39;</span><span class="p">,</span> <span class="p">(</span><span class="n">f_obs</span> <span class="o">*</span> <span class="n">lp_obs</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+    <span class="n">pm</span><span class="o">.</span><span class="n">Multinomial</span><span class="p">(</span><span class="s1">&#39;freqs&#39;</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="n">freqs</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span> <span class="n">p</span><span class="o">=</span><span class="n">probs</span><span class="p">,</span> <span class="n">observed</span><span class="o">=</span><span class="n">freqs</span><span class="p">)</span>
 </pre></div>
 </div>
 </div>
 </div>
+<p>Notice two differences from the grid version.</p>
+<ul class="simple">
+<li><p>First, if there are no birds at a site, <span class="math notranslate nohighlight">\(p\)</span> is 0.
+The probabilities are fine, but NUTS also needs the gradient of the log-likelihood with respect to the parameters, and that is not defined when <span class="math notranslate nohighlight">\(p\)</span> is exactly 0.
+So we use <code class="docutils literal notranslate"><span class="pre">clip</span></code> to keep <span class="math notranslate nohighlight">\(p\)</span> from going below <span class="math notranslate nohighlight">\(10^{-12}\)</span>, which is small enough to have no noticeable effect on the results.</p></li>
+<li><p>Second, because the sum stops at <span class="math notranslate nohighlight">\(n=69\)</span>, the probabilities don’t quite add up to 1, so we normalize them.</p></li>
+</ul>
+<p>Now let’s sample.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">with</span> <span class="n">model_marg</span><span class="p">:</span>
@@ -1287,26 +1295,26 @@ So for <span class="math notranslate nohighlight">\(n=0\)</span> the term is the
   <tbody>
     <tr>
       <th>r</th>
-      <td>0.177</td>
+      <td>0.178</td>
       <td>0.036</td>
       <td>0.12</td>
-      <td>0.23</td>
-      <td>1912</td>
-      <td>1839</td>
+      <td>0.24</td>
+      <td>2182</td>
+      <td>2069</td>
       <td>1.00</td>
-      <td>0.00082</td>
-      <td>0.00054</td>
+      <td>0.00076</td>
+      <td>0.00059</td>
     </tr>
     <tr>
       <th>lam</th>
-      <td>0.597</td>
-      <td>0.162</td>
+      <td>0.593</td>
+      <td>0.159</td>
       <td>0.38</td>
-      <td>0.88</td>
-      <td>1993</td>
-      <td>1941</td>
+      <td>0.87</td>
+      <td>2278</td>
+      <td>2140</td>
       <td>1.00</td>
-      <td>0.0038</td>
+      <td>0.0035</td>
       <td>0.0044</td>
     </tr>
   </tbody>
@@ -1321,13 +1329,12 @@ Here’s how they compare in efficiency.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(0.14420628547668457, {&#39;lam&#39;: 13821.7, &#39;r&#39;: 13259.7})
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(0.15047812461853027, {&#39;lam&#39;: 15138.8, &#39;r&#39;: 14506.9})
 </pre></div>
 </div>
 </div>
 </div>
-<p>The marginalized model yields more than 100 times as many effective samples per second as the hierarchical model.
-The marginalized version also benefits from working with the frequency table, but most of the difference comes from marginalizing: we used what we learned from the grid algorithm to eliminate the discrete variables, leaving two continuous parameters that NUTS handles well.</p>
+<p>The marginalized model yields more than 100 times as many effective samples per second as the hierarchical model.</p>
 <p>The marginalized model doesn’t include the number of birds at each site, but we can recover the distribution of the total from the posterior samples of the parameters, the same way we did with the grid.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
@@ -1340,11 +1347,13 @@ The marginalized version also benefits from working with the frequency table, bu
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(array(28.), array([22., 40.]))
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(28.0, array([22., 39.]))
 </pre></div>
 </div>
 </div>
 </div>
+<p>The frequency table works because all sites have the same parameters, so they are interchangeable.
+If we wanted to let abundance or detection depend on characteristics of each site – like habitat or weather – we would need a likelihood for each site.</p>
 </section>
 <section id="what-if-the-model-is-wrong">
 <h2>What if the model is wrong?<a class="headerlink" href="#what-if-the-model-is-wrong" title="Link to this heading">#</a></h2>
@@ -1378,9 +1387,9 @@ For each site, the probability of detecting the bird on each visit is drawn from
 </div>
 </div>
 <p>In this world, the true mean number of birds per site is 1, and every site is occupied.
-So, this world violates two assumptions of the model: detection varies between sites, and the number of birds is not Poisson – it is exactly 1 everywhere.</p>
+So this world violates two assumptions of the model: detection varies between sites, and the number of birds is not Poisson – it is exactly 1 everywhere.</p>
 <p>Now let’s fit the Royle-Nichols model.
-With the original prior, the posterior distribution of <span class="math notranslate nohighlight">\(\lambda\)</span> runs up against the upper bound at 3, so I’ll use the wider prior from the check in the previous section, with <span class="math notranslate nohighlight">\(\lambda\)</span> up to 12 and <span class="math notranslate nohighlight">\(r\)</span> up to 1.</p>
+With the original prior, the posterior distribution of <span class="math notranslate nohighlight">\(\lambda\)</span> runs up against the upper bound at 3, so I’ll use the wider prior with <span class="math notranslate nohighlight">\(\lambda\)</span> up to 12 and <span class="math notranslate nohighlight">\(r\)</span> up to 1.</p>
 <div class="cell docutils container">
 <div class="cell_input docutils container">
 <div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">posterior_sim</span> <span class="o">=</span> <span class="n">grid_update</span><span class="p">(</span><span class="n">prior_wide</span><span class="p">,</span> <span class="n">table_wide</span><span class="p">,</span> <span class="n">freqs_sim</span><span class="p">)</span>
@@ -1390,10 +1399,10 @@ With the original prior, the posterior distribution of <span class="math notrans
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>np.float64(0.019635559631117516)
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>0.019635559631117516
 </pre></div>
 </div>
-<img alt="_images/4c7d57b934b0681a2ec5e7599affa350969371d400b21a3fa2834100c3c50a25.png" src="_images/4c7d57b934b0681a2ec5e7599affa350969371d400b21a3fa2834100c3c50a25.png" />
+<img alt="_images/134ddb686126cc025794a3ff41b26b913b4be201bbcca8be5dde916834e65968.png" src="_images/134ddb686126cc025794a3ff41b26b913b4be201bbcca8be5dde916834e65968.png" />
 </div>
 </div>
 <div class="cell docutils container">
@@ -1405,33 +1414,19 @@ With the original prior, the posterior distribution of <span class="math notrans
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>((array(2.5), array([1.6, 4.8])),
- (array(0.917915), array([0.79810348, 0.99177025])))
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>((2.5, array([1.6, 4.8])), (0.918, array([0.798, 0.992])))
 </pre></div>
 </div>
 </div>
 </div>
-<p>The plot shows values of <span class="math notranslate nohighlight">\(\lambda\)</span> up to 6, which leaves out about 2% of the posterior probability.
-I also checked that the results don’t change if the upper bound on <span class="math notranslate nohighlight">\(\lambda\)</span> is 24 or the grid for <span class="math notranslate nohighlight">\(r\)</span> is finer.</p>
-<p>The posterior median of <span class="math notranslate nohighlight">\(\lambda\)</span> is about 2.5 birds per site, and the 90% credible interval, from about 1.6 to 4.8, does not contain the true value, 1.</p>
+<p>The posterior median of <span class="math notranslate nohighlight">\(\lambda\)</span> is about 2.5 birds per site; the 90% credible interval, from about 1.6 to 4.8, does not contain the true value, 1.</p>
 <p>The model fits the simulated data by explaining the variation in detection the only way it can: sites that were detected often must have several birds, and sites that were detected rarely or never must have few or none.</p>
 <p>To produce enough sites with many detections, it needs a mean well above 1 – and since the Poisson distribution puts some probability at 0, it also concludes that some sites are empty.
 None of that is true; it is a consequence of the assumption that abundance is the only source of variation in detection.</p>
-</section>
-<section id="discussion">
-<h2>Discussion<a class="headerlink" href="#discussion" title="Link to this heading">#</a></h2>
-<p>The previous example shows that a model can produce a well-behaved posterior distribution – one that is precise and computationally unproblematic – that is nevertheless wrong, because the model’s assumptions don’t hold.</p>
-<p>Earlier we saw that repeated visits resolve a problem <em>within</em> the model: with one visit, the data can’t separate <span class="math notranslate nohighlight">\(\lambda\)</span> and <span class="math notranslate nohighlight">\(r\)</span>, and with eleven they can.
-But repeated visits don’t necessarily tell us what causes the differences in detection between sites.</p>
-<p>In the Royle-Nichols model, abundance is identifiable only if the key assumption of the model is true: that abundance is the only reason detection varies between sites.
-If something else – vegetation, noise, the observer, the behavior of the birds – also affects detection, the model will read that variation as abundance.</p>
 <p>This is a known problem in ecology.
 <a class="reference external" href="https://doi.org/10.1111/j.1541-0420.2005.00439.x">Royle</a> (<em>Biometrics</em>, 2006) points out that the number of individuals in the Royle-Nichols model “need not be interpreted as abundance per se” – it can be seen as just one of several ways to model variation in detection, which can fit the same data equally well and lead to different conclusions.
-<a class="reference external" href="https://doi.org/10.1111/j.0006-341X.2003.00129.x">Link</a> (<em>Biometrics</em>, 2003) proves a general version of this result for capture-recapture studies.
-A related model that uses counts instead of detections has been the subject of an active debate about when its estimates of abundance can be trusted.</p>
-<p>What can be done?
-The most common recommendation is to measure the factors that affect detection – like weather, time of day, and habitat – and include them in the model, so that variation in detection has somewhere to go other than abundance.
-And when abundance is the goal, methods that use more information, like marking individuals, are more reliable.</p>
+<a class="reference external" href="https://doi.org/10.1111/j.0006-341X.2003.00129.x">William Link</a> (<em>Biometrics</em>, 2003) proves a general version of this result for capture-recapture studies.
+A related model that uses counts instead of detections has been the subject of debate about when its estimates of abundance can be trusted; for two sides of it, see <a class="reference external" href="https://doi.org/10.1111/biom.12734">Barker et al.</a> (<em>Biometrics</em>, 2018) and <a class="reference external" href="https://doi.org/10.1002/ecy.2093">Kéry</a> (<em>Ecology</em>, 2018).</p>
 </section>
 </section>
 
@@ -1499,14 +1494,12 @@ And when abundance is the goal, methods that use more information, like marking 
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#how-many-birds-are-there">How many birds are there?</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#sites-with-no-detections">Sites with no detections</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#total-abundance">Total abundance</a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-hierarchical-model-in-pymc">A hierarchical model in PyMC</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#marginalization-in-pymc">Marginalization in PyMC</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-if-the-model-is-wrong">What if the model is wrong?</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#discussion">Discussion</a></li>
 </ul>
   </nav></div>
 
