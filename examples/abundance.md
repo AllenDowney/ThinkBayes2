@@ -718,6 +718,46 @@ describe(Pmf.from_seq(totals_marg))
 The frequency table works because all sites have the same parameters, so they are interchangeable.
 If we wanted to let abundance or detection depend on characteristics of each site -- like habitat or weather -- we would need a likelihood for each site.
 
+
+## Alternative implementation
+
+The computation of `probs` is a mixture: for each value of $n$, there is a binomial distribution of detections, and the weights are the Poisson probabilities of $n$.
+So we can also compute `probs` with `pm.Mixture`.
+
+```python
+with pm.Model() as model_mix:
+    r = pm.Uniform('r', 0, 0.5)
+    lam = pm.Uniform('lam', 0, 3)
+
+    ps = 1 - (1 - r) ** ns
+    ps = pm.math.clip(ps, 1e-12, 1)
+    abundance = pm.Poisson.dist(mu=lam)
+    detections = pm.Binomial.dist(n=num_visits, p=ps)
+    weights = pmf(abundance, ns)
+    weights = weights / weights.sum()
+    mixture = pm.Mixture.dist(w=weights, comp_dists=detections)
+    probs = pmf(mixture, ks)
+
+    pm.Multinomial('freqs', n=freqs.sum(), p=probs, observed=freqs)
+```
+
+```python
+with model_mix:
+    idata_mix = pm.sample(1000, random_seed=17, progressbar=False)
+
+summary_mix = az.summary(idata_mix)
+summary_mix
+```
+
+```python
+efficiency(idata_mix, summary_mix)
+```
+
+The results are the same, but the version with `Mixture` is a little slower because it works with log probabilities.
+That might be useful for a dataset with many more visits, where the first version might underflow -- that is, some probabilities would be too small to represent as floating-point numbers, so they would be rounded down to 0.
+Because `pm.Mixture` works in log space, it avoids that problem.
+
+
 ## What if the model is wrong?
 
 Of course, these results depend on the assumptions of the model.
