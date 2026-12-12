@@ -397,6 +397,7 @@
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-hierarchical-model-in-pymc">A hierarchical model in PyMC</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#marginalization-in-pymc">Marginalization in PyMC</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#alternative-implementation">Alternative implementation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-if-the-model-is-wrong">What if the model is wrong?</a></li>
 </ul>
             </nav>
@@ -1049,7 +1050,7 @@ The first is a straightforward representation of the model.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<img alt="_images/5034b0194dec8a47098948bf9ce05553b219837795d70059b15c144905a0af37.svg" src="_images/5034b0194dec8a47098948bf9ce05553b219837795d70059b15c144905a0af37.svg" />
+<img alt="_images/ac68b335dac8b3051e8e530cf698f8bd2f84cb98e94f27040e6562b54ed0ec24.svg" src="_images/ac68b335dac8b3051e8e530cf698f8bd2f84cb98e94f27040e6562b54ed0ec24.svg" />
 </div>
 </div>
 <p>The model is concise, but it has 50 discrete variables, one for each site.
@@ -1074,7 +1075,7 @@ PyMC can’t sample discrete variables with the NUTS sampler, so it uses a Metro
 <div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>&gt;Metropolis: [n]
 </pre></div>
 </div>
-<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Sampling 4 chains for 2_000 tune and 2_000 draw iterations (8_000 + 8_000 draws total) took 6 seconds.
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>Sampling 4 chains for 2_000 tune and 2_000 draw iterations (8_000 + 8_000 draws total) took 5 seconds.
 </pre></div>
 </div>
 </div>
@@ -1199,7 +1200,7 @@ Here’s the sampling time, and the effective sample size per second for the two
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(5.862931489944458, {&#39;lam&#39;: 113.2, &#39;r&#39;: 94.3})
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(5.478067874908447, {&#39;lam&#39;: 121.2, &#39;r&#39;: 100.9})
 </pre></div>
 </div>
 </div>
@@ -1329,7 +1330,7 @@ Here’s how they compare in efficiency.</p>
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(0.15047812461853027, {&#39;lam&#39;: 15138.8, &#39;r&#39;: 14506.9})
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(0.14807438850402832, {&#39;lam&#39;: 15384.5, &#39;r&#39;: 14742.3})
 </pre></div>
 </div>
 </div>
@@ -1354,6 +1355,103 @@ Here’s how they compare in efficiency.</p>
 </div>
 <p>The frequency table works because all sites have the same parameters, so they are interchangeable.
 If we wanted to let abundance or detection depend on characteristics of each site – like habitat or weather – we would need a likelihood for each site.</p>
+</section>
+<section id="alternative-implementation">
+<h2>Alternative implementation<a class="headerlink" href="#alternative-implementation" title="Link to this heading">#</a></h2>
+<p>The computation of <code class="docutils literal notranslate"><span class="pre">probs</span></code> is a mixture: for each value of <span class="math notranslate nohighlight">\(n\)</span>, there is a binomial distribution of detections, and the weights are the Poisson probabilities of <span class="math notranslate nohighlight">\(n\)</span>.
+So we can also compute <code class="docutils literal notranslate"><span class="pre">probs</span></code> with <code class="docutils literal notranslate"><span class="pre">pm.Mixture</span></code>.</p>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">with</span> <span class="n">pm</span><span class="o">.</span><span class="n">Model</span><span class="p">()</span> <span class="k">as</span> <span class="n">model_mix</span><span class="p">:</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">Uniform</span><span class="p">(</span><span class="s1">&#39;r&#39;</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">)</span>
+    <span class="n">lam</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">Uniform</span><span class="p">(</span><span class="s1">&#39;lam&#39;</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+
+    <span class="n">ps</span> <span class="o">=</span> <span class="mi">1</span> <span class="o">-</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">r</span><span class="p">)</span> <span class="o">**</span> <span class="n">ns</span>
+    <span class="n">ps</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">math</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">ps</span><span class="p">,</span> <span class="mf">1e-12</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">abundance</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">Poisson</span><span class="o">.</span><span class="n">dist</span><span class="p">(</span><span class="n">mu</span><span class="o">=</span><span class="n">lam</span><span class="p">)</span>
+    <span class="n">detections</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">Binomial</span><span class="o">.</span><span class="n">dist</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="n">num_visits</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">ps</span><span class="p">)</span>
+    <span class="n">weights</span> <span class="o">=</span> <span class="n">pmf</span><span class="p">(</span><span class="n">abundance</span><span class="p">,</span> <span class="n">ns</span><span class="p">)</span>
+    <span class="n">weights</span> <span class="o">=</span> <span class="n">weights</span> <span class="o">/</span> <span class="n">weights</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="n">mixture</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">Mixture</span><span class="o">.</span><span class="n">dist</span><span class="p">(</span><span class="n">w</span><span class="o">=</span><span class="n">weights</span><span class="p">,</span> <span class="n">comp_dists</span><span class="o">=</span><span class="n">detections</span><span class="p">)</span>
+    <span class="n">probs</span> <span class="o">=</span> <span class="n">pmf</span><span class="p">(</span><span class="n">mixture</span><span class="p">,</span> <span class="n">ks</span><span class="p">)</span>
+
+    <span class="n">pm</span><span class="o">.</span><span class="n">Multinomial</span><span class="p">(</span><span class="s1">&#39;freqs&#39;</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="n">freqs</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span> <span class="n">p</span><span class="o">=</span><span class="n">probs</span><span class="p">,</span> <span class="n">observed</span><span class="o">=</span><span class="n">freqs</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="k">with</span> <span class="n">model_mix</span><span class="p">:</span>
+    <span class="n">idata_mix</span> <span class="o">=</span> <span class="n">pm</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="mi">1000</span><span class="p">,</span> <span class="n">random_seed</span><span class="o">=</span><span class="mi">17</span><span class="p">,</span> <span class="n">progressbar</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="n">summary_mix</span> <span class="o">=</span> <span class="n">az</span><span class="o">.</span><span class="n">summary</span><span class="p">(</span><span class="n">idata_mix</span><span class="p">)</span>
+<span class="n">summary_mix</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>NUTS[nutpie]: [r, lam]
+</pre></div>
+</div>
+<div class="output text_html"><table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>mean</th>
+      <th>sd</th>
+      <th>eti89_lb</th>
+      <th>eti89_ub</th>
+      <th>ess_bulk</th>
+      <th>ess_tail</th>
+      <th>r_hat</th>
+      <th>mcse_mean</th>
+      <th>mcse_sd</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>r</th>
+      <td>0.178</td>
+      <td>0.036</td>
+      <td>0.12</td>
+      <td>0.24</td>
+      <td>2182</td>
+      <td>2069</td>
+      <td>1.00</td>
+      <td>0.00076</td>
+      <td>0.00059</td>
+    </tr>
+    <tr>
+      <th>lam</th>
+      <td>0.593</td>
+      <td>0.159</td>
+      <td>0.38</td>
+      <td>0.87</td>
+      <td>2278</td>
+      <td>2140</td>
+      <td>1.00</td>
+      <td>0.0035</td>
+      <td>0.0044</td>
+    </tr>
+  </tbody>
+</table></div></div>
+</div>
+<div class="cell docutils container">
+<div class="cell_input docutils container">
+<div class="highlight-ipython3 notranslate"><div class="highlight"><pre><span></span><span class="n">efficiency</span><span class="p">(</span><span class="n">idata_mix</span><span class="p">,</span> <span class="n">summary_mix</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="cell_output docutils container">
+<div class="output text_plain highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span>(0.18230676651000977, {&#39;lam&#39;: 12495.7, &#39;r&#39;: 11974.1})
+</pre></div>
+</div>
+</div>
+</div>
+<p>The results are the same, but the version with <code class="docutils literal notranslate"><span class="pre">Mixture</span></code> is a little slower because it works with log probabilities.
+That might be useful for a dataset with many more visits, where the first version might underflow – that is, some probabilities would be too small to represent as floating-point numbers, so they would be rounded down to 0.
+Because <code class="docutils literal notranslate"><span class="pre">pm.Mixture</span></code> works in log space, it avoids that problem.</p>
 </section>
 <section id="what-if-the-model-is-wrong">
 <h2>What if the model is wrong?<a class="headerlink" href="#what-if-the-model-is-wrong" title="Link to this heading">#</a></h2>
@@ -1499,6 +1597,7 @@ A related model that uses counts instead of detections has been the subject of d
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#a-hierarchical-model-in-pymc">A hierarchical model in PyMC</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#marginalization-in-pymc">Marginalization in PyMC</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#alternative-implementation">Alternative implementation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#what-if-the-model-is-wrong">What if the model is wrong?</a></li>
 </ul>
   </nav></div>
