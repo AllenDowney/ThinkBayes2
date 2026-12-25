@@ -71,3 +71,7 @@ Or use these links to run the notebooks on Colab:
 * [Chapter 19 updated for PyMC version 6](https://colab.research.google.com/github/AllenDowney/ThinkBayes2/blob/master/notebooks/chap19_v3.ipynb)
 
 * [Chapter 20](https://colab.research.google.com/github/AllenDowney/ThinkBayes2/blob/master/notebooks/chap20.ipynb)
+
+## Julia version
+
+GitHub user dodoplus has translated the notebooks into Julia. They are in [the `soln-julia` directory of their repository](https://github.com/dodoplus/ThinkBayes2/tree/master/soln-julia).
